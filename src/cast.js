@@ -78,7 +78,7 @@ export const CAST = Object.freeze([
     outfit: ['briefs', 'bra', 'tank', 'jeans', 'dressBelt', 'boots'], look: { skin: '#e2b48e', iris: '#3a2416', hair: '#1a0e0a', tank: '#5a1030', denim: '#1e2230', beltLeather: '#141012', boot: '#141012' },
     stance: 'fencing', chain: ['slash', 'thrust', 'slash'], heavy: 'smite', kick: 'side-kick', art: ['thrust', 'whirl', 'slash'],
     blade: 'twin-knives', finish: { blade: 'chrome', hilt: 'titanium', grip: '#141414' },
-    health: 100, speed: 1.2, power: 1.1, ai: { press: 0.8, guard: 0.35, side: 0.75 }, hue: '#e83a8a', unlock: 1,
+    health: 100, speed: 1.2, power: 1.1, ai: { press: 0.8, guard: 0.35, side: 0.75 }, hue: '#e83a8a', unlock: 7,
   },
   {
     id: 'deacon', name: 'Deacon Booker', title: 'The Morning Star', blurb: 'Thirty years preaching hellfire from the pulpit. Then he found something that makes the point quicker.',
@@ -86,7 +86,7 @@ export const CAST = Object.freeze([
     outfit: ['briefs', 'dressShirt', 'tie', 'trousers', 'dressBelt', 'dressShoes'], look: { skin: '#5a3726', iris: '#1c110a', hair: '#1a1410', poplin: '#e8e4da', tie: '#5a1418', wool: '#16161a', beltLeather: '#120e0c', dressShoe: '#0e0c0c' },
     stance: 'hasso', chain: ['slash', 'smite', 'sweep'], heavy: 'chop', kick: 'front-kick', art: ['smite', 'whirl', 'chop'],
     blade: 'morningstar', finish: { blade: 'iron', hilt: 'iron', grip: '#2b1b12' },
-    health: 132, speed: 0.86, power: 1.12, ai: { press: 0.6, guard: 0.6, side: 0.25 }, hue: '#b8902a', unlock: 2,
+    health: 132, speed: 0.86, power: 1.12, ai: { press: 0.6, guard: 0.6, side: 0.25 }, hue: '#b8902a', unlock: 1,
   },
   {
     id: 'josie', name: 'Josie Cartwright', title: 'The Dust Devil', blurb: 'Left her six-gun at the border. A sword never runs out of bullets.',
@@ -94,7 +94,7 @@ export const CAST = Object.freeze([
     outfit: ['briefs', 'bra', 'dressShirt', 'jeans', 'dressBelt', 'boots', 'cowboy'], look: { skin: '#f0c8a6', iris: '#5a7a4a', hair: '#b06a2a', poplin: '#8a4a2a', denim: '#3e4a62', beltLeather: '#5a3a1e', boot: '#5a3a22', cowboyFelt: '#6a4a2e', hatBand: '#2a1a10' },
     stance: 'gedan', chain: ['rising', 'slash', 'thrust'], heavy: 'lunge', kick: 'front-kick', art: ['rising', 'lunge'],
     blade: 'banana', finish: { blade: 'bronze', hilt: 'brass', grip: '#633b2c' },
-    health: 98, speed: 1.1, power: 1, ai: { press: 0.55, guard: 0.5, side: 0.65 }, hue: '#d8783a', unlock: 4,
+    health: 98, speed: 1.1, power: 1, ai: { press: 0.55, guard: 0.5, side: 0.65 }, hue: '#d8783a', unlock: 2,
   },
   {
     id: 'zeke', name: 'Zeke Novak', title: 'The Kid', blurb: 'Seventeen, broke, and carrying a greatsword he found in a skip. Swings it like he has nothing to lose.',
@@ -102,7 +102,7 @@ export const CAST = Object.freeze([
     outfit: ['briefs', 'tshirt', 'hoodie', 'jeans', 'sneakers'], look: { skin: '#f2d6c4', iris: '#4a7a9a', hair: '#2ad84a', shirt: '#141414', hoodie: '#2a2a32', denim: '#2a2e3a', shoe: '#e8e8e8', sole: '#e8e8e8' },
     stance: 'kendo', chain: ['slash', 'rising', 'smite'], heavy: 'chop', kick: 'back-kick', art: ['whirl', 'smite', 'chop'],
     blade: 'madness-great', finish: { blade: 'rose gold', hilt: 'rose gold', grip: '#ffffff' },
-    health: 94, speed: 1.06, power: 1.05, ai: { press: 0.85, guard: 0.3, side: 0.4 }, hue: '#3ae85a', unlock: 5,
+    health: 94, speed: 1.06, power: 1.05, ai: { press: 0.85, guard: 0.3, side: 0.4 }, hue: '#3ae85a', unlock: 4,
   },
   {
     id: 'ashcombe', name: 'Lord Ashcombe', title: 'The Gentleman', blurb: 'Eleventh Earl of somewhere damp. Has never lost a duel, or his temper, or his hat.',
@@ -110,7 +110,7 @@ export const CAST = Object.freeze([
     outfit: ['briefs', 'dressShirt', 'tie', 'trousers', 'dressBelt', 'blazerButtoned', 'dressShoes', 'topHat'], look: { skin: '#f2d8c8', iris: '#5a6a7a', hair: '#8a8278', poplin: '#f2eee4', tie: '#1a2a4a', wool: '#1c1c22', beltLeather: '#141012', dressShoe: '#0e0c0c', topHatFelt: '#121214', hatBand: '#3a0e12' },
     stance: 'waki', chain: ['thrust', 'sweep', 'thrust'], heavy: 'riposte', kick: 'side-kick', art: ['riposte', 'lunge'],
     blade: 'marcs', finish: { blade: 'silver', hilt: 'silver', grip: '#141414' },
-    health: 96, speed: 1.08, power: 1.02, ai: { press: 0.45, guard: 0.7, side: 0.55 }, hue: '#8a9ab8', unlock: 6,
+    health: 96, speed: 1.08, power: 1.02, ai: { press: 0.45, guard: 0.7, side: 0.55 }, hue: '#8a9ab8', unlock: 5,
   },
   {
     id: 'lin', name: 'Auntie Lin', title: 'The Teahouse Widow', blurb: 'Pours tea for anyone. Pours it over the ones who come looking for trouble, and then the sword comes out.',
@@ -118,7 +118,7 @@ export const CAST = Object.freeze([
     outfit: ['briefs', 'bra', 'giPants', 'giTop', 'belt', 'sneakers'], look: { skin: '#ecd0b4', iris: '#2a1e16', hair: '#d8d4cc', gi: '#2a3a5a', belt: '#c8a040', shoe: '#141414', sole: '#2a2a2a' },
     stance: 'gedan', chain: ['sweep', 'rising', 'thrust'], heavy: 'whirl', kick: 'side-kick', art: ['sweep', 'whirl', 'rising'],
     blade: 'granite', finish: { blade: 'steel', hilt: 'pewter', grip: '#101010' },
-    health: 90, speed: 1.14, power: 0.98, ai: { press: 0.5, guard: 0.7, side: 0.7 }, hue: '#5a8ad8', unlock: 7,
+    health: 90, speed: 1.14, power: 0.98, ai: { press: 0.5, guard: 0.7, side: 0.7 }, hue: '#5a8ad8', unlock: 6,
   },
   {
     id: 'oshiro', name: 'Kenta Oshiro', title: 'The Open Hand', blurb: 'Karate means the empty hand. Men keep bringing swords to his dojo anyway. He keeps sending them home without.',

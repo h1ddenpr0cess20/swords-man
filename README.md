@@ -35,13 +35,13 @@ Met by clearing the Arcade, one more each time:
 | Clears | Fighter | Title | Style | Weapon |
 | --- | --- | --- | --- | --- |
 | 1 | The Smith | Who Made the Swords (boss) | Hasso | Magic Egg Greatsword |
-| 1 | Rosa Navarro | The Switchblade | Fencing | Twin Knives |
-| 2 | Deacon Booker | The Morning Star | Hasso | Morningstar |
+| 1 | Deacon Booker | The Morning Star | Hasso | Morningstar |
+| 2 | Josie Cartwright | The Dust Devil | Gedan | Banana Broadsword |
 | 3 | Kenta Oshiro | The Open Hand | Boxing | Bare Hands |
-| 4 | Josie Cartwright | The Dust Devil | Gedan | Banana Broadsword |
-| 5 | Zeke Novak | The Kid | Kendo | Madness Greatsword |
-| 6 | Lord Ashcombe | The Gentleman | Waki | Marc's Sword |
-| 7 | Auntie Lin | The Teahouse Widow | Gedan | Granite Sword |
+| 4 | Zeke Novak | The Kid | Kendo | Madness Greatsword |
+| 5 | Lord Ashcombe | The Gentleman | Waki | Marc's Sword |
+| 6 | Auntie Lin | The Teahouse Widow | Gedan | Granite Sword |
+| 7 | Rosa Navarro | The Switchblade | Fencing | Twin Knives |
 
 The Twin Knives, the Morningstar and Kenta's bare hands are signature weapons: theirs whoever plays them, and not sold in the Armory. With a knife in each hand every cut comes as a one-two, right then left, and a short blade darts further in to land. The Morningstar strikes with its head. Kenta fights with jabs, crosses, hooks and a spinning back kick, guards with his forearms, and finishes with a knife-hand chop.
 
