@@ -682,17 +682,39 @@ function updateFight(dt, menuTook) {
 // ———————————————————————————————————————————————— go
 
 game.applySettings();
+
+// The whole cast is built here, behind the loading screen, and each drawn once (a speck where the camera looks)
+// so their shaders are compiled and textures sent: a body takes the engine a second or more to make the first
+// time, and in the menus that would hold the cursor.
+{
+  useArena(ARENAS[(save.record.wins + save.record.losses) % ARENAS.length].id);
+  const label = loading.querySelector('span');
+  for (const [i, c] of CAST.entries()) {
+    label.textContent = `Forging the cast · ${i + 1} of ${CAST.length}`;
+    // (A frame between each, so the loading screen is drawn and stays alive.)
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+    const f = roster.fighter(c, c.blade, c.finish);
+    f.reset(false);
+    f.place(stage.target.x, stage.target.z, 0);
+    f.root.scale.setScalar(1e-3);
+    stage.scene.add(f.root);
+    f.pose(0);
+    stage.look();
+    stage.render();
+    f.root.scale.setScalar(1);
+    roster.release(f);
+  }
+}
+
 open(S.titleScreen(game));
 sound.music(MENU_MUSIC);
-// The game's own loop: at most 60 frames a second in a fight (a faster screen gets no more work than a 60 Hz
-// one), and 30 in the menus, where a fighter idling in their stance needs no more.
+// The game's own loop, at most 60 frames a second: a faster screen gets no more work than a 60 Hz one.
 {
   let last = null, due = 0;
   stage.renderer.setAnimationLoop((now) => {
-    const fps = fight && !screen ? 60 : 30;
     // (A millisecond early counts, so a screen at that rate draws every frame.)
     if (now < due - 1) return;
-    due = Math.max(due + 1000 / fps, now - 1000 / fps);
+    due = Math.max(due + 1000 / 60, now - 1000 / 60);
     const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     frame(dt);
