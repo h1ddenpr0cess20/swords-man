@@ -1,14 +1,18 @@
 // Probes each move's blade path: where the blade goes, when, and at what distance it would catch a body.
+// node tools/probe.mjs [weapon factory, or 'fists'] [moves,...] [stance]   (fists: either forearm, elbow to knuckles)
 import * as GFX from 'madness-engine/gfx';
 import { createHuman } from 'madness-engine/people';
 import * as W from 'madness-engine/weapons';
 
 const man = createHuman(GFX, { detail: 0.5, glasses: null });
 const factory = process.argv[2] ?? 'createRegularSword';
-const sword = W[factory](GFX);
-const box = new GFX.Box3().setFromObject(sword.group);
-const base = sword.gripBounds.top + 0.04, tip = box.max.y - 0.01;
-man.hold(sword);
+const fists = factory === 'fists';
+const sword = fists ? null : W[factory](GFX);
+const box = fists ? null : new GFX.Box3().setFromObject(sword.group);
+const base = fists ? 0 : sword.gripBounds.top + 0.04, tip = fists ? 0 : box.max.y - 0.01;
+if (!fists) man.hold(sword);
+const pv = (n) => man.skeleton.pivots[man.skeleton.index.get(n)];
+const arm = (S) => [new GFX.Vector3(...man.point(`fore${S}`, pv(`fore${S}`))), new GFX.Vector3(...man.point(`hand${S}`, pv(`middle1${S}`)))];
 const P = (o, y) => new GFX.Vector3(0, y, 0).applyMatrix4(o.matrixWorld);
 
 function segDist(p1, q1, p2, q2) {
@@ -39,18 +43,22 @@ for (const attack of moves) {
       const fl = foot('L'), fr = foot('R');
       const S = fl.y > fr.y ? 'L' : 'R';
       a = new GFX.Vector3(...man.point(`shin${S}`, sk.pivots[sk.index.get(`shin${S}`)])); b = fl.y > fr.y ? fl : fr;
+    } else if (fists) {
+      // Both arms: whichever is further out strikes.
+      const [l, r] = [arm('L'), arm('R')];
+      [a, b] = l[1].z > r[1].z ? l : r;
     } else { a = P(sword.group, base); b = P(sword.group, tip); }
     path.push({ t, a, b });
   }
   // For each distance, the first t at which the body (a capsule from 0.85 to 1.6 m, 0.2 m round) is caught.
   const res = [];
-  for (let D = 0.9; D <= 2.3; D += 0.1) {
+  for (let D = 0.6; D <= 2.3; D += 0.1) {
     let first = null;
     for (let i = 1; i < path.length && first === null; i++) {
       if (path[i].t < 0.12) continue;
       for (let k = 0; k <= 3; k++) {
         const f = k / 3, a = path[i - 1].a.clone().lerp(path[i].a, f), b = path[i - 1].b.clone().lerp(path[i].b, f);
-        if (segDist(a, b, new GFX.Vector3(0, 0.5, D), new GFX.Vector3(0, 1.62, D)) < 0.2) { first = path[i].t; break; }
+        if (segDist(a, b, new GFX.Vector3(0, 0.5, D), new GFX.Vector3(0, 1.62, D)) < 0.2 + Number(process.env.PAD ?? 0)) { first = path[i].t; break; }
       }
     }
     res.push(first === null ? '  . ' : first.toFixed(2).slice(1).padStart(4));
@@ -61,4 +69,4 @@ for (const attack of moves) {
   const win = `${Math.min(...fast).toFixed(2)}-${Math.max(...fast).toFixed(2)} @${top.toFixed(1)}m/s`;
   console.log(attack.padEnd(12), 'reach', reach.toFixed(2), win.padEnd(20), '|', res.join(''));
 }
-console.log(' '.repeat(47), [...Array(15)].map((_, i) => (0.9 + i * 0.1).toFixed(1).padStart(4)).join(''));
+console.log(' '.repeat(47), [...Array(18)].map((_, i) => (0.6 + i * 0.1).toFixed(1).padStart(4)).join(''));

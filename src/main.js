@@ -11,9 +11,9 @@ import { padLabel } from 'madness-engine/gamepad';
 
 import { FIGHT_VIEW, createFightCamera } from './camera.js';
 import { ARENAS, arenaById, buildArena } from './arena.js';
-import { CAST, castById } from './cast.js';
-import { buildBlade, disposeGeometry } from './blades.js';
-import { cutById } from './moves.js';
+import { CAST, castById, isUnlocked } from './cast.js';
+import { bladeById, buildBlade, disposeGeometry } from './blades.js';
+import { cutById, cutFor } from './moves.js';
 import { createBrain } from './ai.js';
 import { createMatch, CPU_CUTS, SLOW } from './match.js';
 import { DIFFICULTIES, GRAPHICS, PAY, loadSave, writeSave } from './save.js';
@@ -229,9 +229,9 @@ const preview = (() => {
 
 // ———————————————————————————————————————————————— loadouts
 
-/** What `def` fights with: your loadout if it is you (`mine`), else their own blade. */
+/** What `def` fights with: your loadout if it is you (`mine`), else their own blade (and theirs always, a signature weapon). */
 function loadoutFor(def, mine) {
-  if (mine) return { blade: save.loadout.blade, finish: { ...save.loadout.finish } };
+  if (mine && !bladeById(def.blade).signature) return { blade: save.loadout.blade, finish: { ...save.loadout.finish } };
   return { blade: def.blade, finish: { ...def.finish } };
 }
 
@@ -316,7 +316,7 @@ function selectFlow({ mode }) {
   const pickFoe = (you) => open(S.selectScreen(game, {
     title: mode === 'versus' ? 'Player 2' : 'Quick Fight · Against',
     player: mode === 'versus' ? 'p2' : 'p1',
-    startId: game.lastFoe ?? CAST[(CAST.findIndex((c) => c.id === you.id) + 1) % CAST.length].id,
+    startId: game.lastFoe ?? CAST.filter((c) => isUnlocked(c, save.clears)).find((c, i, list) => list[i - 1]?.id === you.id)?.id ?? CAST[0].id,
     loadoutFor: (d) => loadoutFor(d, false),
     note: who(2),
     onBack: pickYou,
@@ -340,14 +340,17 @@ function selectFlow({ mode }) {
 // ———————————————————————————————————————————————— arcade
 
 let arcade = null;
+/** How many fights an Arcade run is before the last. */
+const ARCADE_FOES = 7;
 function shuffle(list) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 function startArcade(you) {
-  const others = CAST.filter((c) => c.id !== you.id && !c.boss).map((c) => c.id);
-  const ladder = you.boss ? shuffle(others) : [...shuffle(others), 'smith'];
+  // Seven of the others, then whoever made the swords.
+  const others = shuffle(CAST.filter((c) => c.id !== you.id && !c.boss && isUnlocked(c, save.clears)).map((c) => c.id)).slice(0, ARCADE_FOES);
+  const ladder = you.boss ? others : [...others, 'smith'];
   arcade = { you: you.id, ladder, at: 0, earned: 0 };
   nextArcade();
 }
@@ -373,7 +376,7 @@ let paused = false;
 function leaveFight() {
   if (!fight) return;
   for (const f of fight.fighters) roster.release(f);
-  for (const t of fight.trails) t.dispose();
+  for (const t of [...fight.trails, ...fight.trailsL]) t?.dispose();
   fx.clear();
   hud.show(false);
   hud.banner(null);
@@ -403,7 +406,9 @@ async function startFight(cfg) {
   const level = DIFFICULTIES[save.settings.difficulty];
   const sides = cfg.sides.map((s, i) => ({ ...s, brain: s.control === 'cpu' ? createBrain(fighters[i], level) : null }));
   const trails = fighters.map((f) => createTrail(GFX, stage.scene, f.def.hue));
-  fight = { cfg, sides, fighters, trails, hitstop: 0, time: 0, closeness: 0, over: false };
+  // (A second, for a weapon in the left hand.)
+  const trailsL = fighters.map((f) => (f.weapon.offhand ? createTrail(GFX, stage.scene, f.def.hue) : null));
+  fight = { cfg, sides, fighters, trails, trailsL, hitstop: 0, time: 0, closeness: 0, over: false };
   fight.match = createMatch(fighters, {
     rounds: save.settings.rounds, time: save.settings.time,
     cuts: sides.map((s) => s.cut), cpu: sides.map((s) => s.control === 'cpu'),
@@ -511,7 +516,7 @@ function onEvent(name, d) {
       hud.banner('K.O.', { tone: 'red', sub: d.perfect ? 'Perfect' : '', time: 1.4 });
       if (human(d.winner)) {
         const who = fight.sides[d.winner].control;
-        setTimeout(() => { if (fight?.match.phase === 'finish') hud.prompt(`Final Cut · ${cutById(d.cut).name} &nbsp;<kbd>${esc(game.label('heavy', who))}</kbd>`); }, 600);
+        setTimeout(() => { if (fight?.match.phase === 'finish') hud.prompt(`Final Cut · ${cutFor(fight.fighters[d.winner], d.cut).name} &nbsp;<kbd>${esc(game.label('heavy', who))}</kbd>`); }, 600);
       }
       break;
     }
@@ -569,10 +574,13 @@ function results(winner) {
         const bonus = Math.round(PAY.arcade * level.pay);
         lines.push(['Arcade cleared', bonus]);
         total += bonus;
-        const first = !save.cleared.length;
         if (!save.cleared.includes(arcade.you)) save.cleared.push(arcade.you);
+        save.clears++;
         title = 'Arcade cleared';
-        if (first) news.push('The Smith will fight for you now.');
+        // Who that lets in.
+        for (const c of CAST.filter((c) => c.unlock === save.clears)) news.push(`${c.name}, ${c.title}, will fight for you now.`);
+        const next = CAST.filter((c) => !isUnlocked(c, save.clears)).sort((a, b) => a.unlock - b.unlock)[0];
+        if (next) news.push(`Clear it ${next.unlock - save.clears === 1 ? 'once more' : `${next.unlock - save.clears} more times`} to meet someone new.`);
         options.push({ label: 'Main Menu', pick: menu });
       } else {
         options.push({ label: `Next: ${castById(arcade.ladder[arcade.at]).name} (${arcade.at + 1}/${arcade.ladder.length})`, pick: () => nextArcade() });
@@ -664,7 +672,7 @@ function step(dt) {
 }
 
 function updateFight(dt, menuTook) {
-  const { match, fighters, sides, trails } = fight;
+  const { match, fighters, sides, trails, trailsL } = fight;
   if (!menuTook && !paused && !screen && ['pause', 'moves'].some((k) => p1.has(k) || p2?.has(k))) pause();
   if (p1.has('home')) cam.reset();
 
@@ -683,8 +691,12 @@ function updateFight(dt, menuTook) {
 
     // The trails, behind blades that are swinging.
     fighters.forEach((f, i) => {
-      if (save.settings.trails && (f.state === 'attack' || f.state === 'cut') && f.strikeNow && !f.move?.def.kick) trails[i].push(f.strikeNow[0], f.strikeNow[1], gdt, f.state === 'cut' ? 1 : 0.85);
+      if (save.settings.trails && (f.state === 'attack' || f.state === 'cut') && f.strikeNow && !f.weapon.fists && !f.move?.def.kick) trails[i].push(f.strikeNow[0], f.strikeNow[1], gdt, f.state === 'cut' ? 1 : 0.85);
       else trails[i].fade(dt);
+      if (trailsL[i]) {
+        if (save.settings.trails && f.state === 'attack' && f.strikeNowL && f.move?.windows.length > 1) trailsL[i].push(f.strikeNowL[0], f.strikeNowL[1], gdt, 0.85);
+        else trailsL[i].fade(dt);
+      }
     });
   }
 
@@ -707,14 +719,16 @@ function updateFight(dt, menuTook) {
 
 game.applySettings();
 
-// The whole cast is built here, behind the loading screen, and each drawn once (a speck where the camera looks)
+// The cast is built here, behind the loading screen, and each drawn once (a speck where the camera looks)
 // so their shaders are compiled and textures sent: a body takes the engine a second or more to make the first
 // time, and in the menus that would hold the cursor.
 {
   useArena(ARENAS[(save.record.wins + save.record.losses) % ARENAS.length].id);
   const label = loading.querySelector('span');
-  for (const [i, c] of CAST.entries()) {
-    label.textContent = `Forging the cast · ${i + 1} of ${CAST.length}`;
+  // (Those not yet met are made when they are: there is nothing to see of them till then.)
+  const met = CAST.filter((c) => isUnlocked(c, save.clears));
+  for (const [i, c] of met.entries()) {
+    label.textContent = `Forging the cast · ${i + 1} of ${met.length}`;
     // (A frame between each, so the loading screen is drawn and stays alive.)
     await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
     const f = roster.fighter(c, c.blade, c.finish);

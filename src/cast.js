@@ -6,8 +6,10 @@
  *
  * Each has a `stance` to fight from (one of the engine's sword stances), a chain of light cuts,
  * a heavy, a kick and an Edge Art (a run of moves that no guard stops), their own blade when the
- * computer plays them, and how they fight: `health`, `speed` (on their feet), `power`, and the
+ * computer plays them (a signature weapon, blades.js, is theirs whoever plays them), and how they fight: `health`, `speed` (on their feet), `power`, and the
  * computer's habits (`ai`: how often it presses, guards, sidesteps).
+ *
+ * Some are met only by clearing the Arcade: `unlock` is how many clears (by anyone) it takes.
  */
 import { createHuman, createRobot } from 'madness-engine/people';
 
@@ -71,6 +73,62 @@ export const CAST = Object.freeze([
     health: 96, speed: 1.12, power: 0.98, ai: { press: 0.7, guard: 0.4, side: 0.7 }, hue: '#9a6ae8',
   },
   {
+    id: 'rosa', name: 'Rosa Navarro', title: 'The Switchblade', blurb: 'Raised in the back streets of Seville by a family that settles things up close. Two knives, no wasted motion.',
+    kind: 'human', sex: 'female', features: { build: 'slim', muscle: 0.4, height: -0.2, face: 'heart', cheekbones: 0.7, eyeShape: 'almond', scars: 'lip', freckles: 0.2 }, hair: 'undercut',
+    outfit: ['briefs', 'bra', 'tank', 'jeans', 'dressBelt', 'boots'], look: { skin: '#e2b48e', iris: '#3a2416', hair: '#1a0e0a', tank: '#5a1030', denim: '#1e2230', beltLeather: '#141012', boot: '#141012' },
+    stance: 'fencing', chain: ['slash', 'thrust', 'slash'], heavy: 'smite', kick: 'side-kick', art: ['thrust', 'whirl', 'slash'],
+    blade: 'twin-knives', finish: { blade: 'chrome', hilt: 'titanium', grip: '#141414' },
+    health: 94, speed: 1.2, power: 1, ai: { press: 0.8, guard: 0.35, side: 0.75 }, hue: '#e83a8a', unlock: 1,
+  },
+  {
+    id: 'deacon', name: 'Deacon Booker', title: 'The Morning Star', blurb: 'Thirty years preaching hellfire from the pulpit. Then he found something that makes the point quicker.',
+    kind: 'human', sex: 'male', features: { build: 'heavy', muscle: 1, height: 0.9, shoulders: 1, chest: 0.7, neck: 0.8, belly: 0.3, face: 'square', jaw: 0.8, chin: 0.4, noseShape: 'broad', mouthShape: 'full', age: 0.5, brows: 'natural' }, hair: 'caesar', beard: 'full',
+    outfit: ['briefs', 'dressShirt', 'tie', 'trousers', 'dressBelt', 'dressShoes'], look: { skin: '#5a3726', iris: '#1c110a', hair: '#1a1410', poplin: '#e8e4da', tie: '#5a1418', wool: '#16161a', beltLeather: '#120e0c', dressShoe: '#0e0c0c' },
+    stance: 'hasso', chain: ['slash', 'smite', 'sweep'], heavy: 'chop', kick: 'front-kick', art: ['smite', 'whirl', 'chop'],
+    blade: 'morningstar', finish: { blade: 'iron', hilt: 'iron', grip: '#2b1b12' },
+    health: 132, speed: 0.86, power: 1.12, ai: { press: 0.6, guard: 0.6, side: 0.25 }, hue: '#b8902a', unlock: 2,
+  },
+  {
+    id: 'josie', name: 'Josie Cartwright', title: 'The Dust Devil', blurb: 'Left her six-gun at the border. A sword never runs out of bullets.',
+    kind: 'human', sex: 'female', features: { build: 'athletic', muscle: 0.4, face: 'oval', cheekbones: 0.5, eyeShape: 'upturned', freckles: 0.6, scars: 'brow' }, hair: 'longBangs',
+    outfit: ['briefs', 'bra', 'dressShirt', 'jeans', 'dressBelt', 'boots', 'cowboy'], look: { skin: '#f0c8a6', iris: '#5a7a4a', hair: '#b06a2a', poplin: '#8a4a2a', denim: '#3e4a62', beltLeather: '#5a3a1e', boot: '#5a3a22', cowboyFelt: '#6a4a2e', hatBand: '#2a1a10' },
+    stance: 'gedan', chain: ['rising', 'slash', 'thrust'], heavy: 'lunge', kick: 'front-kick', art: ['rising', 'lunge'],
+    blade: 'banana', finish: { blade: 'bronze', hilt: 'brass', grip: '#633b2c' },
+    health: 98, speed: 1.1, power: 1, ai: { press: 0.55, guard: 0.5, side: 0.65 }, hue: '#d8783a', unlock: 4,
+  },
+  {
+    id: 'zeke', name: 'Zeke Novak', title: 'The Kid', blurb: 'Seventeen, broke, and carrying a greatsword he found in a skip. Swings it like he has nothing to lose.',
+    kind: 'human', sex: 'male', features: { build: 'slim', muscle: 0.2, height: 0.1, weight: -0.3, face: 'long', jaw: 0.2, cheekbones: 0.4, eyeShape: 'hooded', scars: 'cheek' }, hair: 'mohawk',
+    outfit: ['briefs', 'tshirt', 'hoodie', 'jeans', 'sneakers'], look: { skin: '#f2d6c4', iris: '#4a7a9a', hair: '#2ad84a', shirt: '#141414', hoodie: '#2a2a32', denim: '#2a2e3a', shoe: '#e8e8e8', sole: '#e8e8e8' },
+    stance: 'kendo', chain: ['slash', 'rising', 'smite'], heavy: 'chop', kick: 'back-kick', art: ['whirl', 'smite', 'chop'],
+    blade: 'madness-great', finish: { blade: 'rose gold', hilt: 'rose gold', grip: '#ffffff' },
+    health: 94, speed: 1.06, power: 1.05, ai: { press: 0.85, guard: 0.3, side: 0.4 }, hue: '#3ae85a', unlock: 5,
+  },
+  {
+    id: 'ashcombe', name: 'Lord Ashcombe', title: 'The Gentleman', blurb: 'Eleventh Earl of somewhere damp. Has never lost a duel, or his temper, or his hat.',
+    kind: 'human', sex: 'male', features: { build: 'average', height: 0.5, face: 'long', jaw: 0.4, chin: 0.6, cheekbones: 0.6, noseShape: 'aquiline', mouthShape: 'thin', age: 0.6, brows: 'natural' }, hair: 'sidePart', beard: 'handlebar',
+    outfit: ['briefs', 'dressShirt', 'tie', 'trousers', 'dressBelt', 'blazerButtoned', 'dressShoes', 'topHat'], look: { skin: '#f2d8c8', iris: '#5a6a7a', hair: '#8a8278', poplin: '#f2eee4', tie: '#1a2a4a', wool: '#1c1c22', beltLeather: '#141012', dressShoe: '#0e0c0c', topHatFelt: '#121214', hatBand: '#3a0e12' },
+    stance: 'waki', chain: ['thrust', 'sweep', 'thrust'], heavy: 'riposte', kick: 'side-kick', art: ['riposte', 'lunge'],
+    blade: 'marcs', finish: { blade: 'silver', hilt: 'silver', grip: '#141414' },
+    health: 96, speed: 1.08, power: 1.02, ai: { press: 0.45, guard: 0.7, side: 0.55 }, hue: '#8a9ab8', unlock: 6,
+  },
+  {
+    id: 'lin', name: 'Auntie Lin', title: 'The Teahouse Widow', blurb: 'Pours tea for anyone. Pours it over the ones who come looking for trouble, and then the sword comes out.',
+    kind: 'human', sex: 'female', features: { build: 'slim', muscle: 0.2, height: -0.5, age: 1, face: 'round', cheekbones: 0.5, eyeShape: 'monolid', eyeTilt: 0.2, noseBridge: -0.4, mouthShape: 'thin' }, hair: 'bob',
+    outfit: ['briefs', 'bra', 'giPants', 'giTop', 'belt', 'sneakers'], look: { skin: '#ecd0b4', iris: '#2a1e16', hair: '#d8d4cc', gi: '#2a3a5a', belt: '#c8a040', shoe: '#141414', sole: '#2a2a2a' },
+    stance: 'gedan', chain: ['sweep', 'rising', 'thrust'], heavy: 'whirl', kick: 'side-kick', art: ['sweep', 'whirl', 'rising'],
+    blade: 'granite', finish: { blade: 'steel', hilt: 'pewter', grip: '#101010' },
+    health: 90, speed: 1.14, power: 0.98, ai: { press: 0.5, guard: 0.7, side: 0.7 }, hue: '#5a8ad8', unlock: 7,
+  },
+  {
+    id: 'oshiro', name: 'Kenta Oshiro', title: 'The Open Hand', blurb: 'Karate means the empty hand. Men keep bringing swords to his dojo anyway. He keeps sending them home without.',
+    kind: 'human', sex: 'male', features: { build: 'athletic', muscle: 1, shoulders: 0.8, chest: 0.6, neck: 0.7, waist: -0.3, face: 'square', jaw: 0.7, chin: 0.3, cheekbones: 0.6, eyeShape: 'monolid', noseShape: 'broad', scars: 'eye', age: 0.5, brows: 'natural' }, hair: 'buzz', beard: 'stubble',
+    outfit: ['briefs', 'giPants', 'giTop', 'belt'], look: { skin: '#dcae86', iris: '#1c140e', hair: '#141210', gi: '#e8701a', belt: '#121212' },
+    stance: 'boxing', chain: ['jab', 'cross', 'hook'], heavy: 'spin-kick', kick: 'front-kick', art: ['jab', 'cross', 'hook', 'spin-kick'],
+    blade: 'fists', finish: { blade: 'steel', hilt: 'steel' },
+    health: 130, speed: 1.1, power: 1.3, ai: { press: 0.75, guard: 0.6, side: 0.5 }, hue: '#ff7a1a', unlock: 3,
+  },
+  {
     id: 'specter', name: 'SPECTER', title: 'Black Ops Frame', blurb: 'A prototype that killed its handlers on day one. Nobody has seen it coming since.',
     kind: 'robot', build: 'standard', shell: 'resin', resin: 'black', trim: 'black', frame: 'titanium', accent: '#ff2a3a',
     stance: 'gedan', chain: ['rising', 'slash', 'thrust'], heavy: 'smite', kick: 'front-kick', art: ['whirl', 'rising'],
@@ -82,11 +140,14 @@ export const CAST = Object.freeze([
     kind: 'robot', build: 'heavy', shell: 'metal', metal: 'chrome', trim: 'black', frame: 'gold', accent: '#ffb02a',
     stance: 'hasso', chain: ['slash', 'men', 'sweep'], heavy: 'smite', kick: 'side-kick', art: ['whirl', 'smite', 'chop'],
     blade: 'egg-great', finish: { blade: 'silver', hilt: 'gold', grip: '#c0c0c0' },
-    health: 140, speed: 0.95, power: 1.2, ai: { press: 0.65, guard: 0.7, side: 0.5 }, hue: '#ffb02a', boss: true,
+    health: 140, speed: 0.95, power: 1.2, ai: { press: 0.65, guard: 0.7, side: 0.5 }, hue: '#ffb02a', boss: true, unlock: 1,
   },
 ]);
 
 export const castById = (id) => CAST.find((c) => c.id === id) ?? CAST[0];
+
+/** Whether fighter `c` can be played (and met in the Arcade) after `clears` Arcade clears. */
+export const isUnlocked = (c, clears) => (c.unlock ?? 0) <= clears;
 
 /** Builds character `c`'s body: the engine's human or robot, dressed and finished as they are. */
 export function buildBody(GFX, c, { detail = 1 } = {}) {

@@ -54,3 +54,10 @@ test('buying takes the steel once and only if there is enough', () => {
   assert.equal(buy(s, 'blades', 'krystal', krystal.cost), true, 'already owned');
   assert.equal(s.steel, 10, 'not charged twice');
 });
+
+test('Arcade clears are counted, and an older save counts at least one for each fighter who cleared it', () => {
+  assert.equal(freshSave().clears, 0);
+  assert.equal(checkSave({ cleared: ['kaito', 'valka'] }).clears, 2);
+  assert.equal(checkSave({ cleared: ['kaito'], clears: 5 }).clears, 5);
+  assert.equal(checkSave({ clears: 'lots' }).clears, 0);
+});

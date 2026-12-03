@@ -11,7 +11,7 @@
  */
 import { stepFighter, separate } from './fighter.js';
 import { resolveStrike } from './combat.js';
-import { cutById } from './moves.js';
+import { cutFor } from './moves.js';
 import { RING } from './arena.js';
 
 /** How long each phase lasts, in seconds of game time. */
@@ -20,7 +20,7 @@ export const PHASES = Object.freeze({ intro: 2.1, ready: 1.5, fightBanner: 0.7, 
 export const SLOW = Object.freeze({ scale: 0.3, time: 1.1 });
 
 /** The Final Cut each character does when the computer plays them. */
-export const CPU_CUTS = Object.freeze({ kaito: 'iaido', valka: 'riposte', specter: 'whirl', brick: 'whirl', ulrik: 'men', goro: 'bow', roland: 'riposte', dante: 'men', smith: 'iaido' });
+export const CPU_CUTS = Object.freeze({ kaito: 'iaido', valka: 'riposte', specter: 'whirl', brick: 'whirl', ulrik: 'men', goro: 'bow', roland: 'riposte', dante: 'men', smith: 'iaido', rosa: 'whirl', oshiro: 'men', deacon: 'men', josie: 'riposte', zeke: 'whirl', ashcombe: 'bow', lin: 'iaido' });
 
 const none = () => ({ mx: 0, mz: 0, light: false, heavy: false, kick: false, art: false, dodge: false, taunt: false, block: false });
 
@@ -108,7 +108,7 @@ export function createMatch([a, b], { rounds = 2, time = 60, cuts = ['bow', 'bow
   /** The winner begins their Final Cut on the one kneeling. */
   function beginCut(w) {
     const f = fighters[w], v = fighters[1 - w];
-    const def = cutById(cuts[w]);
+    const def = cutFor(f, cuts[w]);
     f.cut = { def, steps: def.steps, i: 0, t: 0, struck: false, fell: false, since: 0, from: { x: f.x, z: f.z } };
     f.move = null; f.art = null; f.queued = null;
     f.to('cut');
@@ -125,7 +125,7 @@ export function createMatch([a, b], { rounds = 2, time = 60, cuts = ['bow', 'bow
     c.t += dt / step.time;
     c.since += dt;
     // Into reach over the start of it, facing them.
-    const want = step.bow ? 1.6 : 1.25;
+    const want = step.bow ? 1.6 : c.def.near ?? 1.25;
     const dx = v.x - f.x, dz = v.z - f.z, d = Math.hypot(dx, dz) || 1;
     if (c.i === 0 && c.t < 0.35) {
       const k = Math.min(1, dt * 6);

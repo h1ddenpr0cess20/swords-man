@@ -11,6 +11,7 @@ const none = () => ({ mx: 0, mz: 0, light: false, heavy: false, kick: false, art
 export function createBrain(f, difficulty, random = Math.random) {
   const habits = f.def.ai;
   const mind = { think: 0, react: -1, guardFor: 0, strafe: random() < 0.5 ? 1 : -1, strafeFor: 0, chainWant: 0, wait: 0.6 };
+  // Where its cuts land. (A short weapon keeps the same distance as a sword, and darts in further.)
   const reach = MOVES[f.def.chain[0]].reach;
 
   return function decide(dt, foe) {

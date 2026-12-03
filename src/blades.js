@@ -25,6 +25,19 @@ export const BLADES = Object.freeze([
   { id: 'egg-great', name: 'Magic Egg Greatsword', make: W.createMagicEggGreatsword, cost: 3800, power: 1.72, speed: 0.9, guard: 1.3, edge: 1.4, defaults: { blade: 'silver', hilt: 'gold', grip: '#c0c0c0' }, blurb: 'The last word in the armory.' },
 ]);
 
+/**
+ * Signature weapons: a fighter's own, not for sale in the armory (yet), and theirs whoever plays them.
+ * As the blades, and `reach` (how far its moves land, against a sword's), `pair` (one in each hand:
+ * the swings come as a one-two, right then left) and `head` (it strikes with what is on the end of it,
+ * not along its length: how far down from the top it hits with); `fists`, nothing at all: the bare
+ * hands, which strike with the forearms (fighter.js).
+ */
+export const SIGNATURE = Object.freeze([
+  { id: 'twin-knives', name: 'Twin Knives', make: W.createDagger, signature: true, pair: true, reach: 0.7, power: 1.2, speed: 1.28, guard: 0.8, edge: 1.4, defaults: { blade: 'steel', hilt: 'steel', grip: '#141414' }, blurb: 'One for each hand. By the time you see the first, the second is in.' },
+  { id: 'fists', name: 'Bare Hands', fists: true, signature: true, power: 1, speed: 1.12, guard: 0.85, edge: 1.35, defaults: { blade: 'steel', hilt: 'steel' }, blurb: 'Forty years of breaking boards, bricks and the people who carry swords into his dojo.' },
+  { id: 'morningstar', name: 'Morningstar', make: (GFX, o) => W.createMorningstar(GFX, { metal: o.bladeMetal, gripColor: o.gripColor }), signature: true, head: 0.24, reach: 1, power: 1.4, speed: 0.84, guard: 1.2, edge: 1.05, defaults: { blade: 'iron', hilt: 'iron', grip: '#633b2c' }, blurb: 'A spiked iron ball on a steel haft. It does not cut. It does not have to.' },
+]);
+
 /** The finishes: the engine's metals, for the blade and the hilt alike. */
 export const FINISHES = Object.freeze([
   { id: 'steel', name: 'Steel', cost: 0 },
@@ -53,7 +66,7 @@ export const GRIPS = Object.freeze([
   { id: '#d8a02a', name: 'Mustard', cost: 200 },
 ]);
 
-export const bladeById = (id) => BLADES.find((b) => b.id === id) ?? BLADES[0];
+export const bladeById = (id) => BLADES.find((b) => b.id === id) ?? SIGNATURE.find((b) => b.id === id) ?? BLADES[0];
 
 /** What a blade is made for: two hands or one (from the weapon itself). */
 export const isTwoHanded = (weapon) => weapon?.handling?.hands === 'two-handed';
@@ -65,16 +78,26 @@ export const isTwoHanded = (weapon) => weapon?.handling?.hands === 'two-handed';
  */
 export function buildBlade(GFX, id, finish = {}) {
   const def = bladeById(id);
+  if (def.fists) return { group: new GFX.Group(), stats: def, fists: true, strike: null };
   const f = { ...def.defaults, ...finish };
   const options = { bladeMetal: f.blade, hiltMetal: f.hilt };
   if (f.grip && def.defaults.grip) options.gripColor = f.grip;
-  const weapon = def.make(GFX, options);
-  // Where its blade is: from above the guard to the point.
-  const box = new GFX.Box3().setFromObject(weapon.group);
-  weapon.stats = def;
-  weapon.strike = { base: weapon.gripBounds.top + 0.05, tip: box.max.y - 0.01 };
+  const one = () => {
+    const weapon = def.make(GFX, options);
+    // Where it strikes with: its blade, from above the guard to the point (or its head, on the end of it).
+    const box = new GFX.Box3().setFromObject(weapon.group);
+    weapon.stats = def;
+    weapon.strike = { base: def.head ? box.max.y - def.head : weapon.gripBounds.top + 0.05, tip: box.max.y - 0.01 };
+    return weapon;
+  };
+  const weapon = one();
+  // A pair: the other, for the left hand.
+  if (def.pair) weapon.offhand = one();
   return weapon;
 }
+
+/** Every weapon there is to fight with: the armory's blades and the signature weapons. */
+export const ALL_WEAPONS = Object.freeze([...BLADES, ...SIGNATURE]);
 
 /**
  * Frees the vertex buffers of `object` (a fighter's own meshes: skinned on the CPU, so never shared).

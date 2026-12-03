@@ -37,6 +37,7 @@ export function freshSave() {
     loadout: { blade: 'plain', finish: { blade: 'steel', hilt: 'iron', grip: '#633b2c' }, cut: 'bow' },
     fighter: 'kaito',
     cleared: [],
+    clears: 0,
     record: { wins: 0, losses: 0, cuts: 0 },
     settings: { difficulty: 'normal', rounds: 2, time: 60, music: 0.6, sfx: 0.9, shake: true, trails: true, detail: 0.7, graphics: 'balanced' },
   };
@@ -58,6 +59,8 @@ export function checkSave(raw) {
     },
     fighter: typeof raw.fighter === 'string' ? raw.fighter : base.fighter,
     cleared: Array.isArray(raw.cleared) ? raw.cleared.filter((x) => typeof x === 'string') : [],
+    // (How many times the Arcade has been cleared, by anyone: older saves kept only who had, so at least that many.)
+    clears: Math.max(Number.isFinite(raw.clears) ? Math.floor(raw.clears) : 0, Array.isArray(raw.cleared) ? raw.cleared.length : 0),
     record: { ...base.record, ...Object.fromEntries(Object.entries(raw.record ?? {}).filter(([k, v]) => k in base.record && Number.isFinite(v))) },
     settings: { ...base.settings, ...Object.fromEntries(Object.entries(raw.settings ?? {}).filter(([k, v]) => k in base.settings && typeof v === typeof base.settings[k])) },
   };

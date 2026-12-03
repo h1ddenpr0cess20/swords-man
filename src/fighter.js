@@ -12,7 +12,7 @@
  * (or foot) is, and where its body is to be struck, are read off the posed skeleton every frame
  * (combat.js decides what that means).
  */
-import { MOVES, ART } from './moves.js';
+import { MOVES, ART, windowsOf } from './moves.js';
 
 /** Seconds of each state that runs on a clock. */
 export const TIMES = Object.freeze({
@@ -64,23 +64,27 @@ function footwork(k, state) {
  * @param GFX     the engine's gfx module
  * @param def     the character (cast.js)
  * @param body    its built body (createHuman or createRobot)
- * @param weapon  its blade (blades.js: buildBlade)
+ * @param weapon  its blade (blades.js: buildBlade); a pair (twin knives) carries the left hand's as `offhand`;
+ *                bare hands (`fists`) hold nothing, and strike with the forearms
  */
 export function createFighter(GFX, def, body, weapon) {
   const root = new GFX.Group();
   root.name = `fighter ${def.id}`;
   root.add(body.group);
-  body.hold(weapon);
+  if (!weapon.fists) body.hold(weapon);
+  if (weapon.offhand) body.hold(weapon.offhand, { hand: 'L' });
   body.group.traverse((o) => { if (o.isMesh && !/hair|beard|brow/.test(o.name)) { o.castShadow = true; o.receiveShadow = true; } });
-  weapon.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  for (const w of [weapon, weapon.offhand]) w?.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 
   const sk = body.skeleton;
   const pivot = (n) => sk.pivots[sk.index.get(n)];
   const blade = weapon.stats;
+  // How far its moves land, against a sword's (a knife's come in close).
+  const reach = blade?.reach ?? 1;
   const v = new GFX.Vector3();
 
   const f = {
-    def, body, weapon, root, blade,
+    def, body, weapon, root, blade, reach,
     x: 0, z: 0, yaw: 0, vx: 0, vz: 0,
     health: 100, maxHealth: 100, guard: 100, edge: 0,
     state: 'idle', since: 0, clock: Math.random() * 10,
@@ -91,8 +95,8 @@ export function createFighter(GFX, def, body, weapon) {
     hits: 0, struck: false, counter: false,
     shown: null, from: null, fade: 1, fadeTime: FADE.default,
     cut: null, victim: false,
-    /** Where the blade (or foot) was last frame and is now, in the world: [base, tip] of each. */
-    strikeWas: null, strikeNow: null,
+    /** Where the blade (or foot) was last frame and is now, in the world: [base, tip] of each (and the left hand's, a pair's). */
+    strikeWas: null, strikeNow: null, strikeWasL: null, strikeNowL: null,
 
     place(x, z, yaw) { f.x = x; f.z = z; f.yaw = yaw; f.vx = f.vz = 0; },
 
@@ -123,8 +127,13 @@ export function createFighter(GFX, def, body, weapon) {
       const m = MOVES[id];
       if (!m) return;
       const speed = (blade?.speed ?? 1) * (art ? ART.speed : 1);
-      const dist = foe ? Math.hypot(foe.x - f.x, foe.z - f.z) : m.reach;
-      f.move = { id, def: m, art, time: m.time / speed, t: 0, landed: false, chain, step: clamp(dist - m.reach, -(m.back ?? 0.25), m.step) };
+      // A short weapon lands nearer, and darts further in to get there (a kick reaches as far as the leg does).
+      const at = m.kick ? m.reach : m.reach * reach, dart = m.kick ? m.step : m.step + (m.reach - at);
+      const dist = foe ? Math.hypot(foe.x - f.x, foe.z - f.z) : at;
+      // When it can land (twice, a one-two with a weapon in each hand), and so when the next may follow it.
+      const windows = windowsOf(m, !!weapon.offhand);
+      const cancel = Math.max(m.cancel, windows[windows.length - 1].to + 0.04);
+      f.move = { id, def: m, art, time: m.time / speed, t: 0, landed: false, hits: windows.map(() => false), windows, cancel, chain, step: clamp(dist - at, -(m.back ?? 0.25), dart) };
       f.queued = null;
       f.to('attack');
     },
@@ -149,9 +158,12 @@ export function createFighter(GFX, def, body, weapon) {
       return [{ a: hips, b: top, r }, { a: knees, b: hips, r: r * 0.85 }];
     },
 
-    /** Where it strikes from now: the blade from above the guard to the point, or, kicking, the leg from knee to toes. */
-    strike() {
-      if (f.move?.def.kick) {
+    /**
+     * Where it strikes from now: the blade from above the guard to the point (the left hand's, `hand` 'L'),
+     * a bare `hand`'s forearm from the elbow to the knuckles, or, kicking, the leg from knee to toes.
+     */
+    strike(hand = 'R') {
+      if (f.move?.def.kick || f.move?.def.leg) {
         const m = body.group.matrixWorld;
         const at = (bone, p) => new GFX.Vector3(...body.point(bone, p)).applyMatrix4(m);
         const fl = at('footL', pivot('footL')), fr = at('footR', pivot('footR'));
@@ -159,12 +171,17 @@ export function createFighter(GFX, def, body, weapon) {
         const toes = pivot(`toes${S}`);
         return [at(`shin${S}`, pivot(`shin${S}`)), at(`toes${S}`, [toes[0], toes[1], toes[2] + 0.06])];
       }
-      const m = weapon.group.matrixWorld;
-      return [v.set(0, weapon.strike.base, 0).applyMatrix4(m).clone(), v.set(0, weapon.strike.tip, 0).applyMatrix4(m).clone()];
+      if (weapon.fists) {
+        const m = body.group.matrixWorld;
+        return [new GFX.Vector3(...body.point(`fore${hand}`, pivot(`fore${hand}`))).applyMatrix4(m), new GFX.Vector3(...body.point(`hand${hand}`, pivot(`middle1${hand}`))).applyMatrix4(m)];
+      }
+      const w = hand === 'L' && weapon.offhand ? weapon.offhand : weapon, m = w.group.matrixWorld;
+      return [v.set(0, w.strike.base, 0).applyMatrix4(m).clone(), v.set(0, w.strike.tip, 0).applyMatrix4(m).clone()];
     },
 
-    /** Where the point of the blade is, in the world (for sparks and the trail). */
+    /** Where the point of the blade is, in the world (for sparks and the trail; the right fist, bare-handed). */
     tip() {
+      if (weapon.fists) return f.strike('R')[1];
       return v.set(0, weapon.strike.tip, 0).applyMatrix4(weapon.group.matrixWorld).clone();
     },
   };
@@ -180,9 +197,9 @@ export function createFighter(GFX, def, body, weapon) {
         return { clip: 'attack', t: clamp(f.cut.t, 0, 1), time: T, attack: step.attack, stance: step.stance ?? stance };
       }
       case 'block': case 'blockstun': {
-        // The guard: the parry held at its widest, pressed back a little when a blow is taken on it.
+        // The guard: the parry held at its widest (bare-handed, the forearm raised over the head), pressed back a little when a blow is taken on it.
         const give = f.state === 'blockstun' ? Math.sin(Math.PI * clamp(f.since / f.stun, 0, 1)) * 0.06 : 0;
-        return { clip: 'attack', t: 0.32 - give, time: T, attack: 'parry', stance };
+        return weapon.fists ? { clip: 'attack', t: 0.46 - give, time: T, attack: 'high-block', stance } : { clip: 'attack', t: 0.32 - give, time: T, attack: 'parry', stance };
       }
       case 'hit': return { clip: 'hit', t: clamp(f.since / Math.max(0.3, f.stun * 1.3), 0, 1), time: T };
       case 'stagger': return { clip: 'hit', t: clamp(0.08 + 0.25 * (f.since / f.stun), 0, 0.33), time: T };
@@ -220,9 +237,34 @@ export function createFighter(GFX, def, body, weapon) {
     root.position.set(f.x, 0, f.z);
     root.rotation.y = f.yaw;
     root.updateMatrixWorld(true);
+    const striking = f.state === 'attack' || f.state === 'cut';
     f.strikeWas = f.strikeNow;
-    f.strikeNow = f.state === 'attack' || f.state === 'cut' ? f.strike() : null;
+    f.strikeNow = striking ? f.strike() : null;
+    if (weapon.offhand || weapon.fists) {
+      f.strikeWasL = f.strikeNowL;
+      f.strikeNowL = striking && !f.move?.def.kick && !f.move?.def.leg ? f.strike('L') : null;
+    }
   };
+
+  /**
+   * Aim: a punch or a kick lands where that fist or foot is in the stance, off to one side of the line
+   * the fighter faces down, so each is turned into over its wind-up, by as much as it lands off that
+   * line (`aims`, radians). Read once, here, by posing each at the middle of where it lands.
+   */
+  const aims = {};
+  for (const id of new Set([...def.chain, def.heavy, def.kick, ...def.art])) {
+    const m = MOVES[id];
+    if (!m || !(m.kick || m.leg || m.fist)) continue;
+    const [w] = windowsOf(m);
+    f.move = { def: m };
+    body.setStyle({ ...style, attack: m.attack });
+    body.pose({ clip: 'attack', t: (w.from + w.to) / 2, time: 0, attack: m.attack, stance: def.stance });
+    root.updateMatrixWorld(true);
+    const [, tip] = f.strike(w.hand);
+    aims[id] = Math.max(-0.7, Math.min(0.7, -Math.atan2(tip.x, tip.z)));
+  }
+  f.move = null;
+  f.aims = aims;
 
   return f;
 }
@@ -236,8 +278,10 @@ export function stepFighter(f, dt, intent, foe, events = () => {}) {
   f.blockSince += dt;
   f.lastHurt += dt;
   const dx = foe.x - f.x, dz = foe.z - f.z, dist = Math.hypot(dx, dz) || 1e-6;
-  const facing = Math.atan2(dx, dz);
-  const turnRate = f.state === 'attack' ? (f.move.t < f.move.def.active[0] * 0.8 ? 7 : 0.6) : f.state === 'idle' || f.state === 'block' ? 14 : 3;
+  // (A punch or kick is turned into, quickly, over its wind-up: fighter.aims.)
+  const aim = f.state === 'attack' ? f.aims[f.move.id] ?? 0 : 0;
+  const facing = Math.atan2(dx, dz) + aim;
+  const turnRate = f.state === 'attack' ? (f.move.t < f.move.windows[0].from * 0.8 ? (aim ? 20 : 7) : 0.6) : f.state === 'idle' || f.state === 'block' ? 14 : 3;
   if (!f.down && f.state !== 'cut') f.yaw += angleTo(f.yaw, facing) * (1 - Math.exp(-turnRate * dt));
 
   // The guard comes back when it is not being leaned on.
@@ -296,9 +340,10 @@ export function stepFighter(f, dt, intent, foe, events = () => {}) {
       const m = f.move;
       m.t += dt / m.time;
       const d = m.def;
-      // Closing (or giving) ground over the wind-up.
-      if (m.t < d.active[0]) {
-        const k = dt / (d.active[0] * m.time);
+      // Closing (or giving) ground over the wind-up (to the first strike, with a weapon in each hand).
+      const open = m.windows[0].from;
+      if (m.t < open) {
+        const k = dt / (open * m.time);
         f.x += Math.sin(f.yaw) * m.step * k; f.z += Math.cos(f.yaw) * m.step * k;
       }
       // Another button in the recovery chains on; an Edge Art runs its own moves.
@@ -307,7 +352,7 @@ export function stepFighter(f, dt, intent, foe, events = () => {}) {
         else if (intent.heavy) f.queued = 'heavy';
         else if (intent.kick) f.queued = 'kick';
       }
-      if (m.t >= d.cancel) {
+      if (m.t >= m.cancel) {
         if (f.art?.list.length) { f.attack(f.art.list.shift(), { art: true, foe }); events('swing', f); break; }
         if (f.art) f.art = null;
         if (f.queued === 'light' && f.chain < f.def.chain.length - 1 && m.chain < 9) { f.chain++; const c = f.chain; f.attack(f.def.chain[c], { foe, chain: c }); events('swing', f); break; }

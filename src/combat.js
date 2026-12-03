@@ -52,26 +52,37 @@ export function sweep(was, now, capsules, pad = 0.03, steps = 4) {
 
 const clampEdge = (f) => { f.edge = Math.min(100, Math.max(0, f.edge)); };
 
-/** Fighter `a`'s move, if it is in its active part, against fighter `b`: lands it if the blade gets there. */
+/**
+ * Fighter `a`'s move, if it is in an active part of it, against fighter `b`: lands it if the blade gets there.
+ * (A one-two, a weapon in each hand, has two: the right's and then the left's, each landing once.)
+ */
 export function resolveStrike(a, b, events = () => {}) {
   const m = a.move;
-  if (a.state !== 'attack' || !m || m.landed || !a.strikeNow) return null;
-  const [t0, t1] = m.def.active;
-  if (m.t < t0 || m.t > t1) return null;
+  if (a.state !== 'attack' || !m || !a.strikeNow) return null;
   if (b.safe || b.health <= 0) return null;
-  const at = sweep(a.strikeWas ?? a.strikeNow, a.strikeNow, b.hurt(), m.def.kick ? 0.05 : 0.03);
-  if (!at) return null;
-  m.landed = true;
-  return land(a, b, at, events);
+  const windows = m.windows ?? [{ from: m.def.active[0], to: m.def.active[1], hand: 'R', share: 1 }];
+  for (let i = 0; i < windows.length; i++) {
+    const w = windows[i];
+    if ((m.hits ? m.hits[i] : m.landed) || m.t < w.from || m.t > w.to) continue;
+    const now = w.hand === 'L' ? a.strikeNowL : a.strikeNow, was = w.hand === 'L' ? a.strikeWasL : a.strikeWas;
+    if (!now) continue;
+    // (A foot, or a fist, is wider than the line along it.)
+    const at = sweep(was ?? now, now, b.hurt(), m.def.kick || m.def.leg ? 0.05 : m.def.fist ? 0.08 : 0.03);
+    if (!at) continue;
+    if (m.hits) m.hits[i] = true;
+    m.landed = true;
+    return land(a, b, at, events, w.share);
+  }
+  return null;
 }
 
 /** What a landed move does. Returns what happened: 'hit', 'block', 'parry', 'break', 'down' or 'ko'. */
-export function land(a, b, at, events = () => {}) {
+export function land(a, b, at, events = () => {}, share = 1) {
   const m = a.move, d = m.def, art = m.art;
   const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz) || 1;
   const ux = dx / dist, uz = dz / dist;
   const shove = (f, k) => { f.vx = ux * k * 4; f.vz = uz * k * 4; };
-  let damage = d.damage * a.def.power * (d.kick ? 1 : a.blade.power) * (art ? ART.damage : 1);
+  let damage = d.damage * a.def.power * (d.kick ? 1 : a.blade.power) * (art ? ART.damage : 1) * share;
   const front = Math.abs(angleTo(b.yaw, Math.atan2(a.x - b.x, a.z - b.z))) < 1.75;
   const guarding = (b.state === 'block' || b.state === 'blockstun') && front;
 
@@ -95,7 +106,7 @@ export function land(a, b, at, events = () => {}) {
       events('parry', { a, b, at });
       return 'parry';
     }
-    b.guard -= d.guard / (b.blade?.guard ?? 1);
+    b.guard -= (d.guard * share) / (b.blade?.guard ?? 1);
     b.edge += 5; clampEdge(b);
     a.edge += 3; clampEdge(a);
     if (d.heavy) b.health = Math.max(1, Math.round(b.health - damage * 0.12));
@@ -114,7 +125,7 @@ export function land(a, b, at, events = () => {}) {
     return 'block';
   }
 
-  const counter = b.state === 'attack' && b.move && b.move.t < b.move.def.active[0];
+  const counter = b.state === 'attack' && b.move && b.move.t < b.move.windows[0].from;
   if (counter) damage *= 1.25;
   damage = Math.round(damage);
   b.health = Math.max(0, b.health - damage);

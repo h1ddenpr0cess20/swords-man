@@ -4,7 +4,7 @@
  * What each looks at in 3D behind it (a fighter, a blade, a Final Cut) it asks of `game.preview`.
  */
 import { h, list, cycle, esc } from './ui.js';
-import { CAST, castById } from './cast.js';
+import { CAST, castById, isUnlocked } from './cast.js';
 import { BLADES, FINISHES, GRIPS, bladeById } from './blades.js';
 import { CUTS, MOVES, cutById } from './moves.js';
 import { ARENAS } from './arena.js';
@@ -14,19 +14,24 @@ import { DIFFICULTIES, GRAPHICS, buy, freshSave } from './save.js';
 export const MOVE_NAMES = Object.freeze({
   slash: 'Slash', thrust: 'Thrust', sweep: 'Sweep', rising: 'Rising Cut', men: 'Head Cut', chop: 'Cleave', smite: 'Smite',
   lunge: 'Lunge', riposte: 'Riposte', whirl: 'Whirlwind', 'front-kick': 'Front Kick', 'side-kick': 'Side Kick', 'back-kick': 'Spinning Back Kick',
+  jab: 'Jab', cross: 'Cross', hook: 'Hook', 'spin-kick': 'Spinning Back Kick',
 });
-const STANCES = { kendo: 'Chudan (middle guard)', fencing: 'En garde', gedan: 'Gedan (low guard)', hasso: 'Hasso (shoulder guard)', jodan: 'Jodan (high guard)', waki: 'Waki (hidden guard)' };
+const STANCES = { kendo: 'Chudan (middle guard)', fencing: 'En garde', gedan: 'Gedan (low guard)', hasso: 'Hasso (shoulder guard)', jodan: 'Jodan (high guard)', waki: 'Waki (hidden guard)', boxing: 'Hands up' };
 
 const steelTag = (save) => h('span', { class: 'steel' }, String(save.steel));
 const kbd = (s) => `<kbd>${esc(s)}</kbd>`;
 const meter = (v, most = 1.6, least = 0.6) => `<div class="meter"><i style="width:${Math.round(100 * Math.min(1, Math.max(0.05, (v - least) / (most - least))))}%"></i></div>`;
-const isLocked = (game, def) => def.boss && !game.save.cleared.length;
+const isLocked = (game, def) => !isUnlocked(def, game.save.clears);
+/** What it takes to meet a locked fighter. */
+const toUnlock = (game, def) => { const n = def.unlock - game.save.clears; return n === 1 ? 'Clear the Arcade once more' : `Clear the Arcade ${n} more times`; };
+/** Counts in words, for the title. */
+const COUNT = { 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen' };
 
 /** The press-start screen. */
 export function titleScreen(game) {
   const el = h('div', { class: 'screen title-screen' },
     h('div', { class: 'logo shade', html: 'Swords, <em>Man.</em>' }),
-    h('div', { class: 'tag shade' }, 'Nine fighters. Eleven blades. One way to settle it.'),
+    h('div', { class: 'tag shade' }, `${COUNT[CAST.length] ?? CAST.length} fighters. ${COUNT[BLADES.length] ?? BLADES.length} blades. One way to settle it.`),
     h('div', { class: 'press shade' }, game.touch ? 'Tap to begin' : `Press ${game.label('start')}`),
   );
   el.addEventListener('click', () => game.mainMenu());
@@ -37,7 +42,7 @@ export function titleScreen(game) {
 export function mainMenu(game) {
   const pads = game.pads().length;
   const menu = list([
-    { label: 'Arcade', value: () => (game.save.cleared.length ? `<b>${game.save.cleared.length}</b> cleared` : 'Eight to beat'), pick: () => game.selectFighter({ mode: 'arcade' }) },
+    { label: 'Arcade', value: () => (game.save.clears ? `<b>${game.save.clears}</b> cleared` : 'Eight fights to win'), pick: () => game.selectFighter({ mode: 'arcade' }) },
     { label: 'Quick Fight', value: () => 'You against one', pick: () => game.selectFighter({ mode: 'quick' }) },
     { label: 'Versus', value: () => (game.pads().length ? 'Two players' : 'Two on one keyboard'), pick: () => game.selectFighter({ mode: 'versus' }) },
     { label: 'Armory', value: () => 'Blades · Finishes · Cuts', pick: () => game.armory() },
@@ -60,7 +65,7 @@ export function selectScreen(game, { title, player = 'p1', startId, onPick, onBa
   let index = Math.max(0, CAST.findIndex((c) => c.id === startId));
   const cards = CAST.map((c, i) => {
     const card = h('div', { class: 'who-card', style: `--hue:${c.hue}` },
-      h('b', {}, isLocked(game, c) ? '???' : c.name), h('small', {}, isLocked(game, c) ? 'Clear the Arcade' : c.title), h('span', { class: 'kind' }, c.kind === 'robot' ? 'Robot' : c.sex === 'female' ? 'Woman' : 'Man'));
+      h('b', {}, isLocked(game, c) ? '???' : c.name), h('small', {}, isLocked(game, c) ? `Clear the Arcade ×${c.unlock}` : c.title));
     card.addEventListener('pointerenter', () => { index = i; draw(); });
     card.addEventListener('click', () => { index = i; draw(); pick(); });
     return card;
@@ -74,7 +79,7 @@ export function selectScreen(game, { title, player = 'p1', startId, onPick, onBa
     });
     const c = CAST[index];
     if (isLocked(game, c)) {
-      info.innerHTML = '<h2>???</h2><h3>Locked</h3><p>Beat the Arcade with anyone to meet whoever made the swords.</p>';
+      info.innerHTML = `<h2>???</h2><h3>Locked</h3><p>${c.boss ? 'Whoever made the swords. ' : ''}${toUnlock(game, c)}, with anyone, to meet them.</p>`;
       game.preview.none();
       return;
     }
@@ -107,7 +112,8 @@ export function selectScreen(game, { title, player = 'p1', startId, onPick, onBa
   return {
     el, player,
     nav(dir) {
-      const cols = 3, n = CAST.length;
+      // (As many to a row as the grid shows.)
+      const cols = getComputedStyle(cards[0].parentElement).gridTemplateColumns.split(' ').length || 4, n = CAST.length;
       if (dir === 'left') index = (index + n - 1) % n;
       if (dir === 'right') index = (index + 1) % n;
       if (dir === 'up') index = (index + n - cols) % n;

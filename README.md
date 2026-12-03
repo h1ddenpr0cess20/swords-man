@@ -11,7 +11,7 @@ npm run dev
 
 ## Modes
 
-- **Arcade**: pick a fighter and beat the rest of the cast, then whoever made the swords. Clearing it unlocks the boss.
+- **Arcade**: pick a fighter and beat seven of the others, then whoever made the swords. Every clear, with anyone, lets someone new into the cast (see below).
 - **Quick Fight**: you against one opponent of your choice.
 - **Versus**: two players. With no controller, both share the keyboard (see below); with one, player one has the keyboard and player two the controller; with two, one each.
 - **Armory**: buy and equip blades, finishes, grips and Final Cuts.
@@ -29,11 +29,25 @@ npm run dev
 | Roland Cross | The Crusader | Fencing | Marc's Sword |
 | Dante Vale | The Undertaker | Waki | Magic Egg Sword |
 | SPECTER | (robot) | Gedan | Madness Sword |
-| The Smith | Who Made the Swords (boss) | | Magic Egg Greatsword |
+
+Met by clearing the Arcade, one more each time:
+
+| Clears | Fighter | Title | Style | Weapon |
+| --- | --- | --- | --- | --- |
+| 1 | The Smith | Who Made the Swords (boss) | Hasso | Magic Egg Greatsword |
+| 1 | Rosa Navarro | The Switchblade | Fencing | Twin Knives |
+| 2 | Deacon Booker | The Morning Star | Hasso | Morningstar |
+| 3 | Kenta Oshiro | The Open Hand | Boxing | Bare Hands |
+| 4 | Josie Cartwright | The Dust Devil | Gedan | Banana Broadsword |
+| 5 | Zeke Novak | The Kid | Kendo | Madness Greatsword |
+| 6 | Lord Ashcombe | The Gentleman | Waki | Marc's Sword |
+| 7 | Auntie Lin | The Teahouse Widow | Gedan | Granite Sword |
+
+The Twin Knives, the Morningstar and Kenta's bare hands are signature weapons: theirs whoever plays them, and not sold in the Armory. With a knife in each hand every cut comes as a one-two, right then left, and a short blade darts further in to land. The Morningstar strikes with its head. Kenta fights with jabs, crosses, hooks and a spinning back kick, guards with his forearms, and finishes with a knife-hand chop.
 
 ## Fighting
 
-Cuts, heavies, kicks and guards trade blows; a guard raised just as a cut arrives parries it and leaves the attacker open. A kick goes through any guard. Landing, taking and guarding cuts fill your **Edge**; when it is full, the **Edge Art** lets go a run of cuts that no guard can stop. The blow that wins the match puts the loser on their knees: press **Heavy** for your Final Cut, or bow and let them up.
+Cuts, heavies, kicks and guards trade blows; a guard raised just as a cut arrives parries it and leaves the attacker open. A kick goes through any guard (punches and kicks are turned into as they are thrown, so the foot or fist lands on whoever is in front). Landing, taking and guarding cuts fill your **Edge**; when it is full, the **Edge Art** lets go a run of cuts that no guard can stop. The blow that wins the match puts the loser on their knees: press **Heavy** for your Final Cut, or bow and let them up.
 
 | Action | Keyboard | Controller (by position) |
 | --- | --- | --- |
@@ -79,7 +93,8 @@ npm run build
 - `npm test` runs the unit tests: save checking, game data, hit geometry, and a full headless match.
 - `node tools/sim.mjs kaito specter 3` fights computer-controlled matches headless and reports how they went.
 - `node tools/cast-check.mjs` builds every fighter and blade.
-- `node tools/probe.mjs` traces each move's blade path.
+- `node tools/probe.mjs` traces each move's blade path (`node tools/probe.mjs fists jab,cross boxing`: the fists', with `PAD=0.08` for a fist's width).
+- `node tools/reach.mjs oshiro kaito` throws each of a fighter's moves at a foe standing still at each distance, and says when it lands.
 - `?renderer=webgl` forces WebGL 2; `?lowres` draws at one pixel per CSS pixel.
 
 The game takes the engine from its `main` branch on GitHub (see `package.json`). Progress is kept in one browser save slot.

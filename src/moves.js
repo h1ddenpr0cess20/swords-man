@@ -13,6 +13,9 @@
  *   reels), `push` (meters they are driven back), `down` (it knocks them off their feet).
  * - `cancel`: from when in t the next move of a chain may follow.
  * - `kind`: 'light', 'heavy', 'kick' (cannot be blocked: it breaks a guard) or 'art'.
+ *
+ * The bare-handed moves (`fist`) strike with a forearm, elbow to knuckles: `hand` says which. A
+ * `leg` move strikes with the leg as a kick does, but is a heavy, and a guard takes it.
  */
 export const MOVES = Object.freeze({
   slash: { attack: 'slash', time: 0.62, active: [0.27, 0.42], reach: 1.4, step: 0.35, damage: 7, guard: 12, stun: 0.34, push: 0.18, cancel: 0.5 },
@@ -28,7 +31,26 @@ export const MOVES = Object.freeze({
   'front-kick': { attack: 'front-kick', time: 0.7, active: [0.22, 0.55], reach: 0.8, step: 0.7, damage: 5, guard: 0, stun: 0.6, push: 0.55, cancel: 0.7, kick: true },
   'side-kick': { attack: 'side-kick', time: 0.75, active: [0.22, 0.6], reach: 0.8, step: 0.7, damage: 6, guard: 0, stun: 0.6, push: 0.65, cancel: 0.72, kick: true },
   'back-kick': { attack: 'back-kick', time: 0.85, active: [0.3, 0.7], reach: 0.95, step: 0.6, damage: 7, guard: 0, stun: 0.65, push: 0.7, cancel: 0.78, kick: true },
+  // Bare hands, from a boxer's guard (their windows read off the fists' real paths: tools/probe.mjs fists).
+  jab: { attack: 'jab', time: 0.42, active: [0.14, 0.34], reach: 1.0, step: 0.5, damage: 6, guard: 9, stun: 0.3, push: 0.12, cancel: 0.4, fist: true, hand: 'L' },
+  cross: { attack: 'cross', time: 0.5, active: [0.2, 0.42], reach: 0.8, step: 0.55, damage: 8, guard: 12, stun: 0.34, push: 0.2, cancel: 0.5, fist: true, hand: 'R' },
+  hook: { attack: 'hook', time: 0.55, active: [0.12, 0.34], reach: 0.85, step: 0.5, damage: 9, guard: 14, stun: 0.38, push: 0.24, cancel: 0.55, fist: true, hand: 'L' },
+  'spin-kick': { attack: 'back-kick', time: 1.0, active: [0.4, 0.68], reach: 1.1, step: 0.45, damage: 17, guard: 34, stun: 0.6, push: 0.7, cancel: 0.8, heavy: true, leg: true },
 });
+
+/** The swings that, with a weapon in each hand, come as a one-two: the right, then the left the same way. */
+export const ONE_TWO = new Set(['slash', 'thrust', 'chop', 'smite']);
+
+/**
+ * When in its t move `d` can land, and with which hand: `[{ from, to, hand, share }]` (`share`: how much of its
+ * damage a hit there does). A one-two (`pair`: a weapon in each hand) lands twice: the engine plays the right's
+ * swing over the first two-thirds of the clip and the left's, the same swing mirrored, over the last two-thirds.
+ */
+export function windowsOf(d, pair = false) {
+  const [a, b] = d.active;
+  if (!pair || !ONE_TWO.has(d.attack)) return [{ from: a, to: b, hand: d.hand ?? 'R', share: 1 }];
+  return [{ from: 0.65 * a, to: 0.65 * b, hand: 'R', share: 0.75 }, { from: 0.35 + 0.65 * a, to: 0.35 + 0.65 * b, hand: 'L', share: 0.75 }];
+}
 
 /** How much more an Edge Art's moves hurt, and that no guard stops them. */
 export const ART = Object.freeze({ damage: 1.6, speed: 1.1 });
@@ -47,4 +69,10 @@ export const CUTS = Object.freeze([
   { id: 'riposte', name: 'Last Word', cost: 1700, blurb: 'Parried, then the lunge. A fencer\'s goodbye.', steps: [{ attack: 'riposte', time: 1.6, stance: 'fencing' }], strike: [0, 0.5] },
 ]);
 
-export const cutById = (id) => CUTS.find((c) => c.id === id) ?? CUTS[0];
+export const cutById = (id) => CUTS.find((c) => c.id === id) ?? (id === BARE_CUT.id ? BARE_CUT : CUTS[0]);
+
+/** What a Final Cut is with no blade to cut with: a knife-hand, chopped down on the one kneeling (a bow is still a bow). */
+export const BARE_CUT = Object.freeze({ id: 'chop', name: 'Knife Hand', steps: [{ attack: 'shuto', time: 1.2, stance: 'karate' }], strike: [0, 0.36], near: 0.8 });
+
+/** The Final Cut fighter `f` makes of `id`. */
+export const cutFor = (f, id) => { const c = cutById(id); return f.weapon?.fists && !c.spare ? BARE_CUT : c; };

@@ -59,15 +59,15 @@ export function createRoster(GFX, { detail = 0.7 } = {}) {
       if (!f) return;
       f.root.parent?.remove(f.root);
       roster.give(f.body);
-      // Out of the hand, so the body lets go of it before another holds it.
-      if (f.body.release) f.body.release('R'); else f.weapon.group.parent?.remove(f.weapon.group);
+      // Out of the hand (both hands, a pair), so the body lets go of it before another holds it.
+      if (f.body.release) { f.body.release('R'); if (f.weapon.offhand) f.body.release('L'); } else f.weapon.group.parent?.remove(f.weapon.group);
       for (const list of blades.values()) for (const k of list) if (k.weapon === f.weapon) k.busy = false;
     },
     /** Drops every body (a change of detail). */
     clear() {
       for (const list of kept.values()) for (const k of list) disposeGeometry(k.body.group);
       kept.clear();
-      for (const list of blades.values()) for (const k of list) if (!k.busy) disposeGeometry(k.weapon.group);
+      for (const list of blades.values()) for (const k of list) if (!k.busy) { disposeGeometry(k.weapon.group); if (k.weapon.offhand) disposeGeometry(k.weapon.offhand.group); }
       for (const [key, list] of blades) { const busy = list.filter((k) => k.busy); if (busy.length) blades.set(key, busy); else blades.delete(key); }
     },
   };
