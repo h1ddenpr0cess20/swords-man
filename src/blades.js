@@ -33,7 +33,7 @@ export const BLADES = Object.freeze([
  * hands, which strike with the forearms (fighter.js).
  */
 export const SIGNATURE = Object.freeze([
-  { id: 'twin-knives', name: 'Twin Knives', make: W.createDagger, signature: true, pair: true, reach: 0.7, power: 1.35, speed: 1.4, guard: 0.8, edge: 1.4, defaults: { blade: 'steel', hilt: 'steel', grip: '#141414' }, blurb: 'One for each hand. By the time you see the first, the second is in.' },
+  { id: 'twin-knives', name: 'Twin Knives', make: W.createDagger, signature: true, pair: true, reach: 0.7, power: 1.35, speed: 1.22, guard: 0.8, edge: 1.4, defaults: { blade: 'steel', hilt: 'steel', grip: '#141414' }, blurb: 'One for each hand. By the time you see the first, the second is in.' },
   { id: 'fists', name: 'Bare Hands', fists: true, signature: true, power: 1, speed: 1.12, guard: 0.85, edge: 1.35, defaults: { blade: 'steel', hilt: 'steel' }, blurb: 'Forty years of breaking boards, bricks and the people who carry swords into his dojo.' },
   { id: 'morningstar', name: 'Morningstar', make: (GFX, o) => W.createMorningstar(GFX, { metal: o.bladeMetal, gripColor: o.gripColor }), signature: true, head: 0.24, reach: 1, power: 1.4, speed: 0.84, guard: 1.2, edge: 1.05, defaults: { blade: 'iron', hilt: 'iron', grip: '#633b2c' }, blurb: 'A spiked iron ball on a steel haft. It does not cut. It does not have to.' },
 ]);
