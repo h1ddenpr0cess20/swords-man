@@ -17,7 +17,7 @@ import { cutById, cutFor } from './moves.js';
 import { createBrain } from './ai.js';
 import { createMatch, CPU_CUTS, SLOW } from './match.js';
 import { DIFFICULTIES, GRAPHICS, PAY, loadSave, writeSave } from './save.js';
-import { createPlayerOne, createPadPlayer, createKeysPlayer, connectedPads, PAD_BUTTONS, KEY_LABELS } from './controls.js';
+import { createPlayerOne, createPadPlayer, createKeysPlayer, connectedPads, livePads, PAD_BUTTONS, KEY_LABELS } from './controls.js';
 import { createSound, MENU_MUSIC } from './sound.js';
 import { createFx, createTrail } from './fx.js';
 import { createHud } from './hud.js';
@@ -63,10 +63,47 @@ const p1 = createPlayerOne(host, {
   // On a touch screen, a finger held on the fight pushes your fighter toward it.
   anchor: () => (touch && fight && fight.sides[0].control === 'p1' ? toScreen(fight.fighters[0].x, 1, fight.fighters[0].z) : null),
 });
-let p2 = null;
-/** Versus on one keyboard (no controller): a player on each side of it. */
-let keysVs = null;
-const dropKeys = () => { keysVs?.p1.dispose(); keysVs?.p2.dispose(); keysVs = null; };
+/**
+ * Versus: who plays on what. While they pick, every keyboard and controller there is (`devices`:
+ * the whole keyboard, and a player for each pad) can steer the screen, and the one that picks a
+ * fighter is that player's: `one` and `two`, once both have picked (two on one keyboard: a side each).
+ * `from` is whichever is being read, so a pick knows what it came from.
+ */
+let vs = null;
+function versusStart() {
+  versusEnd();
+  vs = { devices: new Map([['keys', createKeysPlayer('whole')]]), one: null, two: null, oneFrom: null, from: null, split: false };
+}
+/** Forgets player two's controls (and player one's, if the keyboard was split for them). */
+function versusUnpick() {
+  if (!vs) return;
+  if (vs.split) { vs.one.dispose(); vs.two.dispose(); }
+  vs.one = vs.two = null; vs.split = false;
+}
+function versusEnd() {
+  if (!vs) return;
+  versusUnpick();
+  for (const d of vs.devices.values()) d.dispose?.();
+  vs = null;
+}
+/** The keyboard and the controllers plugged in, each read this frame; and the players, if not among them. */
+function versusPoll(dt, yaw) {
+  if (!vs) return;
+  const pads = connectedPads();
+  for (const i of pads) if (!vs.devices.has(i)) vs.devices.set(i, createPadPlayer(i));
+  for (const [k, d] of vs.devices) if (k !== 'keys' && !pads.includes(k) && d !== vs.one && d !== vs.two) vs.devices.delete(k);
+  const polled = new Set();
+  for (const d of [...vs.devices.values(), vs.one, vs.two]) if (d && !polled.has(d)) { polled.add(d); d.poll(dt, yaw); }
+}
+/** What `d` is, in words, for the screens. */
+function versusOn(d) {
+  if (!d) return '';
+  if (d.keys === 'whole') return 'the keyboard';
+  if (d.keys === 'left') return 'the left of the keyboard (WASD; F, G, H, R; Space dodges, left Shift guards)';
+  if (d.keys === 'right') return 'the right of the keyboard (the arrows; comma, period, slash, quote; right Ctrl dodges, right Shift guards)';
+  const pads = livePads();
+  return pads.length > 1 ? `controller ${pads.indexOf(d.index) + 1}` : 'the controller';
+}
 
 for (const b of document.querySelectorAll('#touch [data-press]')) {
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sound.wake(); p1.press(b.dataset.press); });
@@ -252,11 +289,11 @@ const game = {
   save, sound, touch, preview,
   lastMain: 0,
   open,
-  pads: connectedPads,
+  pads: livePads,
   persist: () => writeSave(save),
   label(action, player = 'p1') {
-    if (player === 'p2' && p2) return p2.label(action);
-    if (keysVs && fight) return keysVs.p1.label(action);
+    // In Versus, once both have picked: on what each of them plays.
+    if (vs?.two && (player === 'p1' || player === 'p2')) return (player === 'p2' ? vs.two : vs.one).label(action);
     return p1.label(action);
   },
   padLabel(action) { return padLabel(PAD_BUTTONS[action] ?? action, p1.pad?.family ?? 'generic'); },
@@ -270,8 +307,8 @@ const game = {
     if (stage.renderer.getPixelRatio() !== ratio) stage.renderer.setPixelRatio(ratio);
   },
   resetCamera() { cam.reset(); },
-  title() { leaveFight(); sound.intensity(0); sound.music(MENU_MUSIC); open(S.titleScreen(game)); },
-  mainMenu() { leaveFight(); sound.intensity(0); sound.music(MENU_MUSIC); preview.title(); open(S.mainMenu(game)); },
+  title() { versusEnd(); leaveFight(); sound.intensity(0); sound.music(MENU_MUSIC); open(S.titleScreen(game)); },
+  mainMenu() { versusEnd(); leaveFight(); sound.intensity(0); sound.music(MENU_MUSIC); preview.title(); open(S.mainMenu(game)); },
   armory() {
     open(S.armoryScreen(game, { onBack: () => game.mainMenu() }));
   },
@@ -282,48 +319,55 @@ const game = {
 
 /** Choosing who fights, by mode, then off to the fight. */
 function selectFlow({ mode }) {
-  dropKeys();
-  if (mode === 'versus') {
-    const pads = connectedPads();
-    if (!pads.length) {
-      // No controller: two on one keyboard, a side each.
-      keysVs = { p1: createKeysPlayer('left'), p2: createKeysPlayer('right') };
-      p2 = keysVs.p2;
-      p1.usePad(null);
-    } else {
-      // Two pads: one each. One pad: player one on the keys, player two on it.
-      p2 = createPadPlayer(pads.length > 1 ? pads[1] : pads[0]);
-      p1.usePad(pads.length > 1 ? pads[0] : -1);
-    }
-  } else { p2 = null; p1.usePad(null); }
-  const who = (n) => (mode !== 'versus' ? '' : keysVs ? (n === 1 ? 'Player one: WASD, F picks. ' : 'Player two: the arrows, Enter picks. ')
-    : n === 1 ? (connectedPads().length > 1 ? 'Player one: the first controller. ' : 'Player one: the keyboard. ') : 'Player two: the controller. ');
+  p1.usePad(null);
+  const versus = mode === 'versus';
+  if (versus) versusStart(); else versusEnd();
+  // In Versus, every keyboard and controller steers the picking (main.js: step).
+  const show = (s) => { s.vs = versus; open(s); };
+  const who = (n) => (!versus ? '' : n === 1 ? 'Player one: pick on the keyboard or a controller. '
+    : 'Player two: pick on yours (pick for both on one, and player two gets the other). ');
 
-  const back = () => { p1.usePad(null); p2 = null; dropKeys(); game.mainMenu(); };
-  const pickYou = () => open(S.selectScreen(game, {
+  const back = () => game.mainMenu();
+  const pickYou = () => { versusUnpick(); if (vs) vs.oneFrom = null; show(S.selectScreen(game, {
     title: mode === 'arcade' ? 'Arcade' : mode === 'versus' ? 'Player 1' : 'Quick Fight · You',
     startId: save.fighter,
     loadoutFor: (d) => loadoutFor(d, true),
     note: mode === 'arcade' ? 'Eight fights, the last one hard. ' : who(1),
     onBack: back,
     onPick: (you) => {
+      // What picked it is player one's (a click: the keyboard).
+      if (vs) vs.oneFrom = vs.from ?? vs.devices.get('keys');
       save.fighter = you.id;
       game.persist();
       if (mode === 'arcade') startArcade(you);
       else pickFoe(you);
     },
-  }));
-  const pickFoe = (you) => open(S.selectScreen(game, {
+  })); };
+  /**
+   * What picked player two's fighter is theirs. If it is what player one picked on (one picking for
+   * both), player two gets the other: another controller, or the keyboard, or (player one on the
+   * keyboard and no controller) half of it each.
+   */
+  const claimTwo = () => {
+    // (Only a controller someone has used: not every device that says it is one is.)
+    const live = livePads(), one = vs.oneFrom, pads = [...vs.devices.values()].filter((d) => live.includes(d.index));
+    let two = vs.from ?? vs.devices.get('keys');
+    if (two === one) two = pads.find((d) => d !== one) ?? (one.keys ? null : vs.devices.get('keys'));
+    if (two) { vs.one = one; vs.two = two; vs.split = false; }
+    else { vs.one = createKeysPlayer('left'); vs.two = createKeysPlayer('right'); vs.split = true; }
+  };
+  const pickFoe = (you) => { versusUnpick(); show(S.selectScreen(game, {
     title: mode === 'versus' ? 'Player 2' : 'Quick Fight · Against',
     player: mode === 'versus' ? 'p2' : 'p1',
     startId: game.lastFoe ?? CAST.filter((c) => isUnlocked(c, save.clears)).find((c, i, list) => list[i - 1]?.id === you.id)?.id ?? CAST[0].id,
     loadoutFor: (d) => loadoutFor(d, false),
     note: who(2),
     onBack: pickYou,
-    onPick: (foe) => { game.lastFoe = foe.id; pickArena(you, foe); },
-  }));
-  const pickArena = (you, foe) => open(S.arenaScreen(game, {
-    player: mode === 'versus' ? 'both' : 'p1',
+    onPick: (foe) => { game.lastFoe = foe.id; if (vs) claimTwo(); pickArena(you, foe); },
+  })); };
+  const pickArena = (you, foe) => show(S.arenaScreen(game, {
+    player: versus ? 'both' : 'p1',
+    note: vs?.two ? `Player one on ${versusOn(vs.one)}. Player two on ${versusOn(vs.two)}.` : '',
     onBack: () => pickFoe(you),
     onPick: (arenaId) => startFight({
       mode,
@@ -437,8 +481,8 @@ function shake(amount) { if (save.settings.shake) stage.shake = Math.max(stage.s
 function rumble(f, strong, weak, duration) {
   const i = sideOf(f);
   const c = fight.sides[i].control;
-  if (c === 'p1') p1.rumble({ strong, weak, duration });
-  else if (c === 'p2') p2?.rumble({ strong, weak, duration });
+  if (c === 'p1') (vs?.one ?? p1).rumble({ strong, weak, duration });
+  else if (c === 'p2') vs?.two?.rumble({ strong, weak, duration });
 }
 
 /** What the match says happened: the sound, the sparks, the words. */
@@ -642,8 +686,9 @@ function step(dt) {
   time += dt;
   const yaw = stage.view.yaw;
   p1.poll(dt, yaw);
-  p2?.poll(dt, yaw);
-  keysVs?.p1.poll(dt, yaw);
+  // (Which controllers are being used: a device that only says it is one is never handed a player.)
+  livePads();
+  versusPoll(dt, yaw);
   if (p1.has('mute')) sound.toggleMute();
 
   // The menus, steered by whoever they listen to.
@@ -653,18 +698,21 @@ function step(dt) {
     // A press that opens another screen is spent on it: the one it opens hears nothing till next frame
     // (or player two's pick in Versus would pick the arena too, the same button still down).
     const shown = screen, still = () => screen === shown;
-    const who = screen.player === 'p2' && p2 ? p2 : p1;
-    for (const d of who.nav) if (still()) screen.nav(d);
-    for (const p of who.presses) if (!still() || screen.press(p)) break;
-    // On one keyboard, player one's F picks too (their other keys are the main keyboard's already).
-    if (still() && keysVs && who === p1 && keysVs.p1.has('start')) screen.press('start');
-    // A screen either may answer (the arena, in Versus): player two's controller too.
-    if (still() && screen.player === 'both' && p2 && !keysVs) {
-      for (const d of p2.nav) if (still()) screen.nav(d);
-      for (const p of p2.presses) if (!still() || screen.press(p)) break;
+    if (vs && screen.vs) {
+      // Versus picks: any keyboard or controller steers, and the one that picks is that player's (vs.from).
+      for (const d of vs.devices.values()) {
+        vs.from = d;
+        for (const n of d.nav) if (still()) screen.nav(n);
+        for (const p of d.presses) if (!still() || screen.press(p)) break;
+        if (!still()) break;
+      }
+      vs.from = null;
+      // Escape backs out, whoever's screen it is.
+      if (still() && p1.has('back')) screen.press('back');
+    } else {
+      for (const d of p1.nav) if (still()) screen.nav(d);
+      for (const p of p1.presses) if (!still() || screen.press(p)) break;
     }
-    // Player one can always back out of player two's screen.
-    if (still() && who === p2 && p1.has('back')) screen.press('back');
   }
 
   if (fight) updateFight(dt, menuTook);
@@ -679,7 +727,7 @@ function step(dt) {
 
 function updateFight(dt, menuTook) {
   const { match, fighters, sides, trails, trailsL } = fight;
-  if (!menuTook && !paused && !screen && ['pause', 'moves'].some((k) => p1.has(k) || p2?.has(k))) pause();
+  if (!menuTook && !paused && !screen && ['pause', 'moves'].some((k) => p1.has(k) || vs?.one?.has(k) || vs?.two?.has(k))) pause();
   if (p1.has('home')) cam.reset();
 
   if (!paused) {
@@ -688,8 +736,8 @@ function updateFight(dt, menuTook) {
     const gdtGuess = dt * scale * match.scale;
     const intents = sides.map((s, i) => {
       if (fight.over) return none();
-      if (s.control === 'p1') return keysVs ? keysVs.p1.intent() : p1.intent();
-      if (s.control === 'p2') return p2 ? p2.intent() : none();
+      if (s.control === 'p1') return vs?.one ? vs.one.intent() : p1.intent();
+      if (s.control === 'p2') return vs?.two ? vs.two.intent() : none();
       return s.brain(gdtGuess, fighters[1 - i]);
     });
     const gdt = match.update(dt * scale, intents);

@@ -129,7 +129,7 @@ export function selectScreen(game, { title, player = 'p1', startId, onPick, onBa
   };
 }
 
-export function arenaScreen(game, { onPick, onBack, player = 'p1' }) {
+export function arenaScreen(game, { onPick, onBack, player = 'p1', note = '' }) {
   const choices = [...ARENAS, { id: 'random', name: 'Random', blurb: 'Wherever the road goes.' }];
   const info = h('div', { class: 'card side-panel' });
   const focus = (a) => {
@@ -142,7 +142,7 @@ export function arenaScreen(game, { onPick, onBack, player = 'p1' }) {
   const el = h('div', { class: 'screen' },
     h('div', { class: 'head' }, h('h1', { class: 'shade' }, 'Where'), steelTag(game.save)),
     h('div', { class: 'cols' }, menu.el, info),
-    h('div', { class: 'foot shade', html: `${kbd(game.label('start', player))} fight · ${kbd(game.label('back', player))} back` }),
+    h('div', { class: 'foot shade', html: `${esc(note)}${note ? ' ' : ''}${kbd(game.label('start', player))} fight · ${kbd(game.label('back', player))} back` }),
   );
   return { el, player, nav: menu.nav, press(name) { if (name === 'back') { game.sound.back(); onBack(); return true; } return menu.press(name); } };
 }

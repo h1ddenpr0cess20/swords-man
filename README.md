@@ -13,7 +13,7 @@ npm run dev
 
 - **Arcade**: pick a fighter and beat seven of the others, then whoever made the swords. Every clear, with anyone, lets someone new into the cast (see below).
 - **Quick Fight**: you against one opponent of your choice.
-- **Versus**: two players. With no controller, both share the keyboard (see below); with one, player one has the keyboard and player two the controller; with two, one each.
+- **Versus**: two players. On each pick screen the keyboard and every controller can steer, and whatever picks a player's fighter is that player's. One person picking for both on one controller gives player two the keyboard (or a second controller); picking for both on the keyboard, with no controller in use, splits the keyboard, a side each (see below). The arena screen says who is on what.
 - **Armory**: buy and equip blades, finishes, grips and Final Cuts.
 - **Options**: difficulty, rounds, round time, volume, screen shake, blade trails, graphics (drawing resolution) and model detail.
 
@@ -76,7 +76,7 @@ Versus on one keyboard:
 | Guard (hold) | Left Shift | Right Shift (or numpad 5) |
 | Edge Art | R | ' (or numpad 4) |
 | Taunt | T | ; |
-| Pick in the menus | F | Enter |
+| Pick in the menus | F or Enter | Enter |
 
 Controller buttons go by position, so the layout is the same on any make. The bindings come from the engine's default controller rules (`madness-engine/input` and `madness-engine/gamepad`).
 

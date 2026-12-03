@@ -188,16 +188,46 @@ export function connectedPads() {
   return [...(navigator.getGamepads?.() ?? [])].filter((p) => p && p.connected).map((p) => p.index);
 }
 
+/** Pads that have been used: a button pressed, or a stick moved from where it first sat. */
+const touched = new Set(), rest = new Map();
+/**
+ * The controllers plugged in that someone has used, by index (call it every frame, to see them used).
+ * Not every device that calls itself a gamepad is one a player is holding (a headset, a wheel's
+ * pedals, a keyboard's media keys can be), and none of those should be handed a player.
+ */
+export function livePads() {
+  const out = [];
+  for (const p of navigator.getGamepads?.() ?? []) {
+    if (!p || !p.connected) continue;
+    if (!touched.has(p.index)) {
+      const first = rest.get(p.index) ?? rest.set(p.index, [...p.axes]).get(p.index);
+      if (p.buttons.some((b) => b.pressed) || p.axes.some((a, i) => Math.abs(a - (first[i] ?? 0)) > 0.6)) touched.add(p.index);
+    }
+    if (touched.has(p.index)) out.push(p.index);
+  }
+  return out;
+}
+
 export { activePad };
 
 /**
- * Two on one keyboard (Versus with no second controller): each player has a side of it.
+ * The keyboard for one player in Versus (`whole`), or for two (with no controller for either): a side each.
  * Player one, the left: WASD move, F cut, G heavy, H kick, Space dodges, left Shift guards, R Edge Art, T taunt.
  * Player two, the right: the arrows move, comma cut, period heavy, slash kick, right Ctrl dodges, right Shift
  * guards, the quote key Edge Art, semicolon taunt (or the number pad: 1 cut, 2 heavy, 3 kick, 0 dodge, 5 guard);
  * Enter picks in the menus.
  */
 export const KEY_SIDES = Object.freeze({
+  // The whole keyboard, for one player (the other on a controller): as player one's keys.
+  whole: {
+    move: { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' },
+    presses: {
+      Enter: 'start', NumpadEnter: 'start', Space: ['start', 'dodge'], KeyF: 'start', Backspace: 'back',
+      KeyJ: 'light', KeyK: 'heavy', KeyL: 'kick', KeyU: 'art', KeyT: 'taunt', KeyZ: 'light', KeyX: 'heavy', KeyV: 'kick',
+    },
+    holds: { ShiftLeft: 'block', ShiftRight: 'block' },
+    labels: KEY_LABELS,
+  },
   left: {
     move: { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' },
     presses: { KeyF: ['light', 'start'], KeyG: 'heavy', KeyH: 'kick', Space: 'dodge', KeyR: 'art', KeyT: 'taunt' },
