@@ -12,6 +12,13 @@ const slot = saveSlot('swords-man.v1');
 /** Steel for each result. */
 export const PAY = Object.freeze({ round: 30, roundLost: 10, match: 120, perfect: 60, cut: 50, arcade: 600, versus: 40 });
 
+/** How sharp the picture is drawn: the most device pixels a CSS pixel gets. */
+export const GRAPHICS = Object.freeze({
+  low: { name: 'Low', pixelRatio: 1 },
+  balanced: { name: 'Balanced', pixelRatio: 1.5 },
+  high: { name: 'High', pixelRatio: 2 },
+});
+
 export const DIFFICULTIES = Object.freeze({
   easy: { name: 'Easy', react: 0.45, aggression: 0.6, guard: 0.5, parry: 0.04, pay: 0.75 },
   normal: { name: 'Normal', react: 0.28, aggression: 0.85, guard: 0.85, parry: 0.14, pay: 1 },
@@ -31,7 +38,7 @@ export function freshSave() {
     fighter: 'kaito',
     cleared: [],
     record: { wins: 0, losses: 0, cuts: 0 },
-    settings: { difficulty: 'normal', rounds: 2, time: 60, music: 0.6, sfx: 0.9, shake: true, trails: true, detail: 0.7 },
+    settings: { difficulty: 'normal', rounds: 2, time: 60, music: 0.6, sfx: 0.9, shake: true, trails: true, detail: 0.7, graphics: 'balanced' },
   };
 }
 
@@ -59,6 +66,7 @@ export function checkSave(raw) {
   out.settings.detail = out.settings.detail >= 1 ? 1 : 0.7;
   for (const k of ['music', 'sfx']) out.settings[k] = Math.min(1, Math.max(0, out.settings[k]));
   if (![0, 30, 45, 60, 99].includes(out.settings.time)) out.settings.time = 60;
+  if (!GRAPHICS[out.settings.graphics]) out.settings.graphics = 'balanced';
   // The loadout only names what is owned.
   const l = raw.loadout ?? {};
   const own = (v, kind, fallback) => (out.owned[kind].includes(v) ? v : fallback);

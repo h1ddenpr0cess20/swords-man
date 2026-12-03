@@ -8,7 +8,7 @@ import { CAST, castById } from './cast.js';
 import { BLADES, FINISHES, GRIPS, bladeById } from './blades.js';
 import { CUTS, MOVES, cutById } from './moves.js';
 import { ARENAS } from './arena.js';
-import { DIFFICULTIES, buy, freshSave } from './save.js';
+import { DIFFICULTIES, GRAPHICS, buy, freshSave } from './save.js';
 
 /** What each move is called on the screen. */
 export const MOVE_NAMES = Object.freeze({
@@ -253,6 +253,7 @@ export function optionsScreen(game, { onBack }) {
     { label: 'Effects', value: () => pct(s.sfx), left: () => step('sfx', -0.1), right: () => step('sfx', 0.1) },
     { label: 'Screen Shake', value: () => `<b>${s.shake ? 'On' : 'Off'}</b>`, left: () => { s.shake = !s.shake; set(); }, right: () => { s.shake = !s.shake; set(); } },
     { label: 'Blade Trails', value: () => `<b>${s.trails ? 'On' : 'Off'}</b>`, left: () => { s.trails = !s.trails; set(); }, right: () => { s.trails = !s.trails; set(); } },
+    { label: 'Graphics', value: () => `<b>${GRAPHICS[s.graphics].name}</b>`, left: () => { s.graphics = cycle(Object.keys(GRAPHICS), s.graphics, -1); set(); }, right: () => { s.graphics = cycle(Object.keys(GRAPHICS), s.graphics, 1); set(); } },
     { label: 'Model Detail', value: () => `<b>${s.detail >= 1 ? 'High' : 'Standard'}</b>`, left: () => { s.detail = s.detail >= 1 ? 0.7 : 1; set(); }, right: () => { s.detail = s.detail >= 1 ? 0.7 : 1; set(); } },
     { label: () => (erase ? 'Really erase everything?' : 'Erase Save'), value: () => (erase ? `<b>${kbd(game.label('start'))} again to erase</b>` : 'Steel, blades, record'), pick: () => {
       if (!erase) { erase = 1; return; }

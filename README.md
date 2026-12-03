@@ -15,7 +15,7 @@ npm run dev
 - **Quick Fight**: you against one opponent of your choice.
 - **Versus**: two players. Player one uses the keyboard or a controller, player two a second controller.
 - **Armory**: buy and equip blades, finishes, grips and Final Cuts.
-- **Options**: difficulty, rounds, round time, volume, screen shake, blade trails and detail.
+- **Options**: difficulty, rounds, round time, volume, screen shake, blade trails, graphics (drawing resolution) and model detail.
 
 ## The cast
 

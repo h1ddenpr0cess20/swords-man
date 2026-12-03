@@ -16,7 +16,7 @@ import { buildBlade, disposeGeometry } from './blades.js';
 import { cutById } from './moves.js';
 import { createBrain } from './ai.js';
 import { createMatch, CPU_CUTS, SLOW } from './match.js';
-import { DIFFICULTIES, PAY, loadSave, writeSave } from './save.js';
+import { DIFFICULTIES, GRAPHICS, PAY, loadSave, writeSave } from './save.js';
 import { createPlayerOne, createPadPlayer, connectedPads, PAD_BUTTONS, KEY_LABELS } from './controls.js';
 import { createSound, MENU_MUSIC } from './sound.js';
 import { createFx, createTrail } from './fx.js';
@@ -34,7 +34,7 @@ const touch = matchMedia?.('(pointer: coarse)').matches ?? false;
 const save = loadSave();
 let stage;
 try {
-  stage = await createStage(host, { view: FIGHT_VIEW.createView(), fixtures: 4, label: 'swords-man', pixelRatio: params.has('lowres') ? 1 : 2 });
+  stage = await createStage(host, { view: FIGHT_VIEW.createView(), fixtures: 4, label: 'swords-man', pixelRatio: params.has('lowres') ? 1 : GRAPHICS[save.settings.graphics].pixelRatio });
 } catch (err) {
   loading.classList.add('error');
   loading.querySelector('span').textContent = `This browser can't draw the game (it needs WebGPU or WebGL 2): ${err.message}`;
@@ -109,10 +109,15 @@ const preview = (() => {
     shown = null;
   }
 
+  /**
+   * Shows what `make` makes, as `key`. One that takes building (`slow`) waits until the cursor has rested on it
+   * a moment, so running the cursor along the fighters builds none of those it passes over; then the forge sign
+   * goes up for a frame (so it is drawn) before the build.
+   */
   function want(kind, key, make, { slow = false } = {}) {
     if (shown?.key === key || pending?.key === key) return;
-    pending = { kind, key, make, wait: slow ? 2 : 0 };
-    if (slow) forging.classList.add('on');
+    pending = { kind, key, make, wait: slow ? 0.3 : 0, slow, sign: false };
+    forging.classList.remove('on');
   }
 
   function makeFighter(def, load) {
@@ -125,6 +130,7 @@ const preview = (() => {
 
   return {
     get shown() { return shown; },
+    get busy() { return !!pending; },
     title() {
       useArena(ARENAS[(save.record.wins + save.record.losses) % ARENAS.length].id);
       const def = castById(save.fighter);
@@ -163,7 +169,9 @@ const preview = (() => {
     update(dt) {
       clock += dt;
       if (pending) {
-        if (pending.wait-- <= 0) {
+        pending.wait -= dt;
+        if (pending.wait <= 0 && pending.slow && !pending.sign) { pending.sign = true; forging.classList.add('on'); }
+        else if (pending.wait <= 0) {
           const p = pending;
           pending = null;
           clear();
@@ -254,6 +262,7 @@ const game = {
     sound.setVolume('music', s.music);
     sound.setVolume('sfx', s.sfx);
     if (roster.detail !== s.detail) { preview.clear(); roster.clear(); roster.detail = s.detail; }
+    if (!params.has('lowres')) stage.renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, GRAPHICS[s.graphics].pixelRatio));
   },
   resetCamera() { cam.reset(); },
   title() { leaveFight(); sound.music(MENU_MUSIC); open(S.titleScreen(game)); },
@@ -623,10 +632,39 @@ function step(dt) {
   else {
     preview.update(dt);
     fx.update(dt);
+    warmIdle(dt);
   }
   arena?.update(time, stage.target);
   fx.weather(dt, stage.target.x, stage.target.z);
   stage.shake *= Math.exp(-dt * 14);
+}
+
+/**
+ * In the menus, while nobody is pressing anything, the fighters not yet built are built, one at a time, a
+ * moment apart: by the time one is picked, it is ready, and the cursor never waits on a build.
+ */
+let idle = 0;
+const busyHands = () => { idle = 0; };
+for (const e of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(e, busyHands, { passive: true });
+function warmIdle(dt) {
+  if (p1.nav.length || p1.presses.length || p2?.nav.length || p2?.presses.length) idle = 0;
+  idle += dt;
+  if (idle < 1.2 || preview.busy || !screen) return;
+  const next = CAST.find((c) => !roster.built(c));
+  if (!next) return;
+  // Built, and drawn once (a speck where the camera looks), so its shaders are compiled and its textures sent
+  // now, not the first time the cursor comes to it.
+  const body = roster.take(next);
+  body.group.scale.setScalar(1e-4);
+  body.group.position.copy(stage.target);
+  stage.scene.add(body.group);
+  body.group.updateMatrixWorld(true);
+  stage.render();
+  body.group.scale.setScalar(1);
+  body.group.position.set(0, 0, 0);
+  roster.give(body);
+  // (The build took a while: the next one waits as long again, from now.)
+  idle = 0.4;
 }
 
 function updateFight(dt, menuTook) {
@@ -670,7 +708,8 @@ function updateFight(dt, menuTook) {
 game.applySettings();
 open(S.titleScreen(game));
 sound.music(MENU_MUSIC);
-stage.run(frame);
+// (At most 60 frames a second: a faster screen gets no more work than a 60 Hz one.)
+stage.run(frame, { fps: 60 });
 loading.classList.add('hidden');
 
 // For tests and the curious.
