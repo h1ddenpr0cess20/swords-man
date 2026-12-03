@@ -1,0 +1,22 @@
+{
+  "name": "swords-man",
+  "version": "0.1.0",
+  "description": "Swords, Man. A 3D sword fighter on the Madness Engine.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "madness-engine": "github:h1ddenpr0cess20/madness-engine#claude/brave-fermat-lrzyl7"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  }
+}

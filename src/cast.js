@@ -1,0 +1,100 @@
+/**
+ * The cast. Every fighter is one of the engine's two people: the human (people/human.js: a man
+ * or a woman, shaped, dressed and groomed by the character creator's settings) or the robot
+ * (people/robot.js: a standard or heavy build, in resin, metal or wood), so all of them move to
+ * the same clips and hold the same swords.
+ *
+ * Each has a `stance` to fight from (one of the engine's sword stances), a chain of light cuts,
+ * a heavy, a kick and an Edge Art (a run of moves that no guard stops), their own blade when the
+ * computer plays them, and how they fight: `health`, `speed` (on their feet), `power`, and the
+ * computer's habits (`ai`: how often it presses, guards, sidesteps).
+ */
+import { createHuman, createRobot } from 'madness-engine/people';
+
+export const CAST = Object.freeze([
+  {
+    id: 'kaito', name: 'Kaito Mura', title: 'The Last Ronin', blurb: 'His master fell with the dojo. He has been cutting his way back to the man who burned it.',
+    kind: 'human', sex: 'male', features: { build: 'athletic', muscle: 0.6, face: 'square', jaw: 0.6, chin: 0.3, cheekbones: 0.5, eyeShape: 'monolid', eyeTilt: 0.2, noseBridge: -0.4, scars: 'brow', stubble: 0.7 }, hair: 'ponytail', beard: 'stubble',
+    outfit: ['briefs', 'giPants', 'giTop', 'belt'], look: { skin: '#eccaa8', iris: '#1c140e', hair: '#0e0b09', gi: '#16181e', belt: '#7a1418' },
+    stance: 'kendo', chain: ['slash', 'thrust', 'men'], heavy: 'chop', kick: 'front-kick', art: ['men', 'whirl'],
+    blade: 'plain', finish: { blade: 'steel', hilt: 'iron', grip: '#141414' },
+    health: 100, speed: 1, power: 1, ai: { press: 0.5, guard: 0.6, side: 0.4 }, hue: '#4a7ad8',
+  },
+  {
+    id: 'valka', name: 'Valka Strand', title: 'The Red Viper', blurb: 'Banned from every fencing hall in Europe for leaving the tips off. Has not missed them.',
+    kind: 'human', sex: 'female', features: { build: 'athletic', cheekbones: 0.6, scars: 'cheek' }, hair: 'ponytail',
+    outfit: ['briefs', 'bra', 'dressShirt', 'trousers', 'dressBelt', 'boots'], look: { skin: '#f1d3bf', iris: '#3a6a5a', hair: '#7a1a10', poplin: '#16161a', wool: '#1d1d22', beltLeather: '#3a0e10', boot: '#121012' },
+    stance: 'fencing', chain: ['thrust', 'slash', 'thrust'], heavy: 'lunge', kick: 'side-kick', art: ['riposte', 'lunge'],
+    blade: 'krystal', finish: { blade: 'platinum', hilt: 'silver', grip: '#4a0e14' },
+    health: 92, speed: 1.12, power: 0.95, ai: { press: 0.65, guard: 0.45, side: 0.6 }, hue: '#d83a3a',
+  },
+  {
+    id: 'brick', name: 'Brick Malone', title: 'The Wrecking Ball', blurb: 'Bare-knuckle champion of six prisons. Picked up a sword because fists stopped being enough.',
+    kind: 'human', sex: 'male', features: { build: 'stocky', muscle: 1, shoulders: 0.8, neck: 0.8, face: 'square', jaw: 0.9, chin: 0.5, scars: 'lip' }, hair: 'buzz', beard: 'full',
+    outfit: ['briefs', 'tshirt', 'jeans', 'dressBelt', 'boots'], look: { skin: '#edc2a2', iris: '#4a6a7a', hair: '#7a3a1a', shirt: '#141416', denim: '#3a4252', beltLeather: '#1a1210', boot: '#2a2018' },
+    stance: 'hasso', chain: ['slash', 'sweep', 'smite'], heavy: 'smite', kick: 'back-kick', art: ['whirl', 'smite'],
+    blade: 'banana', finish: { blade: 'iron', hilt: 'brass', grip: '#2b1b12' },
+    health: 108, speed: 0.96, power: 1.1, ai: { press: 0.75, guard: 0.35, side: 0.3 }, hue: '#e8862a',
+  },
+  {
+    id: 'ulrik', name: 'Ulrik Stormvald', title: 'The Berserker', blurb: 'Came down from the fjords with a claymore and no shirt. The cold never bothered him. Neither does pain.',
+    kind: 'human', sex: 'male', features: { build: 'athletic', muscle: 1, shoulders: 0.9, chest: 0.6, neck: 0.6, height: 0.6, face: 'square', jaw: 0.8, chin: 0.4, scars: 'eye', tattoo: 'runes' }, hair: 'long', beard: 'long',
+    outfit: ['briefs', 'trousers', 'dressBelt', 'boots'], look: { skin: '#f0cdb4', iris: '#5a8ab0', hair: '#c8a060', wool: '#2a241e', beltLeather: '#3a2414', boot: '#2a1e14' },
+    stance: 'jodan', chain: ['men', 'slash', 'thrust'], heavy: 'chop', kick: 'side-kick', art: ['smite', 'chop'],
+    blade: 'plain-great', finish: { blade: 'iron', hilt: 'steel', grip: '#2b1b12' },
+    health: 125, speed: 0.86, power: 1.15, ai: { press: 0.6, guard: 0.4, side: 0.2 }, hue: '#5a8ab0',
+  },
+
+  {
+    id: 'goro', name: 'Master Gor\u014d', title: 'The Old Storm', blurb: 'Sixty years on the mountain, teaching the sword to those who could find him. Now the sword has come looking for him.',
+    kind: 'human', sex: 'male', features: { build: 'athletic', muscle: 0.3, weight: -0.2, age: 1, face: 'long', jaw: 0.1, cheekbones: 0.6, eyeShape: 'monolid', eyeTilt: 0.35, noseBridge: -0.6, noseShape: 'broad', mouthShape: 'thin', brows: 'natural' }, hair: 'balding', beard: 'long',
+    outfit: ['briefs', 'giPants', 'giTop', 'belt'], look: { skin: '#e8c49c', iris: '#2a1e16', hair: '#eeeae2', gi: '#2a2622', belt: '#141416' },
+    stance: 'waki', chain: ['sweep', 'slash', 'thrust'], heavy: 'chop', kick: 'front-kick', art: ['sweep', 'whirl'],
+    blade: 'granite', finish: { blade: 'steel', hilt: 'pewter', grip: '#101010' },
+    health: 112, speed: 0.94, power: 1.08, ai: { press: 0.4, guard: 0.75, side: 0.35 }, hue: '#c8b48a'
+  },
+  {
+    id: 'roland', name: 'Roland Cross', title: 'The Crusader', blurb: 'Last of an order of knights sworn to guard the Smith\'s forge. He failed once. He will not fail again.',
+    kind: 'human', sex: 'male', features: { build: 'athletic', muscle: 0.5, height: 0.4, face: 'long', jaw: 0.7, chin: 0.6, cheekbones: 0.5, scars: 'brow' }, hair: 'longSide', beard: 'chevron',
+    outfit: ['briefs', 'dressShirt', 'trousers', 'dressBelt', 'boots'], look: { skin: '#f2d2bc', iris: '#4a6a8a', hair: '#5a3a22', poplin: '#ece6d8', wool: '#262a34', beltLeather: '#2b1b12', boot: '#1e1610' },
+    stance: 'fencing', chain: ['slash', 'thrust', 'smite'], heavy: 'riposte', kick: 'side-kick', art: ['riposte', 'whirl'],
+    blade: 'marcs', finish: { blade: 'silver', hilt: 'gold', grip: '#4a0e14' },
+    health: 100, speed: 1.06, power: 1.02, ai: { press: 0.6, guard: 0.55, side: 0.55 }, hue: '#e8c050',
+  },
+
+  {
+    id: 'dante', name: 'Dante Vale', title: 'The Undertaker', blurb: 'A hired blade who dresses for the funeral before the job. Saves time.',
+    kind: 'human', sex: 'male', features: { build: 'athletic', muscle: 0.3, jaw: 0.6, cheekbones: 0.7, scars: 'cheek', stubble: 0.5 }, hair: 'slickBack', beard: 'vanDyke',
+    outfit: ['briefs', 'dressShirt', 'trousers', 'dressBelt', 'boots'], look: { skin: '#f0d0b8', iris: '#2a3a4a', hair: '#0f0d0c', poplin: '#1a1a1e', wool: '#121216', beltLeather: '#141012', boot: '#0e0c0c' },
+    stance: 'waki', chain: ['sweep', 'rising', 'slash'], heavy: 'lunge', kick: 'front-kick', art: ['sweep', 'lunge'],
+    blade: 'egg', finish: { blade: 'silver', hilt: 'gold', grip: '#141414' },
+    health: 96, speed: 1.12, power: 0.98, ai: { press: 0.7, guard: 0.4, side: 0.7 }, hue: '#9a6ae8',
+  },
+  {
+    id: 'specter', name: 'SPECTER', title: 'Black Ops Frame', blurb: 'A prototype that killed its handlers on day one. Nobody has seen it coming since.',
+    kind: 'robot', build: 'standard', shell: 'resin', resin: 'black', trim: 'black', frame: 'titanium', accent: '#ff2a3a',
+    stance: 'gedan', chain: ['rising', 'slash', 'thrust'], heavy: 'smite', kick: 'front-kick', art: ['whirl', 'rising'],
+    blade: 'madness', finish: { blade: 'chrome', hilt: 'titanium', grip: '#141414' },
+    health: 100, speed: 1.04, power: 1, ai: { press: 0.55, guard: 0.55, side: 0.5 }, hue: '#ff2a3a',
+  },
+  {
+    id: 'smith', name: 'The Smith', title: 'Who Made the Swords', blurb: 'Every blade in the armory came off its anvil. It wants them back.',
+    kind: 'robot', build: 'heavy', shell: 'metal', metal: 'chrome', trim: 'black', frame: 'gold', accent: '#ffb02a',
+    stance: 'hasso', chain: ['slash', 'men', 'sweep'], heavy: 'smite', kick: 'side-kick', art: ['whirl', 'smite', 'chop'],
+    blade: 'egg-great', finish: { blade: 'silver', hilt: 'gold', grip: '#c0c0c0' },
+    health: 140, speed: 0.95, power: 1.2, ai: { press: 0.65, guard: 0.7, side: 0.5 }, hue: '#ffb02a', boss: true,
+  },
+]);
+
+export const castById = (id) => CAST.find((c) => c.id === id) ?? CAST[0];
+
+/** Builds character `c`'s body: the engine's human or robot, dressed and finished as they are. */
+export function buildBody(GFX, c, { detail = 1 } = {}) {
+  if (c.kind === 'robot') {
+    return createRobot(GFX, { build: c.build, shell: c.shell, color: c.resin, metal: c.metal, trim: c.trim, frame: c.frame, accent: c.accent, detail });
+  }
+  return createHuman(GFX, {
+    sex: c.sex, detail, features: c.features, outfit: c.outfit, look: c.look,
+    hair: c.hair ?? null, beard: c.sex === 'male' ? c.beard ?? null : undefined, glasses: c.glasses ?? null,
+  });
+}
