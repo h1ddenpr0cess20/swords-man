@@ -68,4 +68,4 @@ npm run build
 - `node tools/probe.mjs` traces each move's blade path.
 - `?renderer=webgl` forces WebGL 2; `?lowres` draws at one pixel per CSS pixel.
 
-The game takes the engine from GitHub (see `package.json`). Progress is kept in one browser save slot.
+The game takes the engine from its `main` branch on GitHub (see `package.json`). Progress is kept in one browser save slot.
