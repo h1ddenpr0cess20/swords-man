@@ -270,8 +270,8 @@ const game = {
     if (stage.renderer.getPixelRatio() !== ratio) stage.renderer.setPixelRatio(ratio);
   },
   resetCamera() { cam.reset(); },
-  title() { leaveFight(); sound.music(MENU_MUSIC); open(S.titleScreen(game)); },
-  mainMenu() { leaveFight(); sound.music(MENU_MUSIC); preview.title(); open(S.mainMenu(game)); },
+  title() { leaveFight(); sound.intensity(0); sound.music(MENU_MUSIC); open(S.titleScreen(game)); },
+  mainMenu() { leaveFight(); sound.intensity(0); sound.music(MENU_MUSIC); preview.title(); open(S.mainMenu(game)); },
   armory() {
     open(S.armoryScreen(game, { onBack: () => game.mainMenu() }));
   },
@@ -396,7 +396,7 @@ async function startFight(cfg) {
   if (cfg.card) hud.banner(cfg.card, { time: 99 });
   if (needsBuild) { forging.classList.add('on'); await frames(3); }
   useArena(cfg.arena);
-  sound.music(arena.def.mood.music);
+  sound.music(arena.def.id);
   const fighters = cfg.sides.map((s) => roster.fighter(s.def, s.load.blade, s.load.finish));
   forging.classList.remove('on');
   for (const f of fighters) stage.scene.add(f.root);
@@ -693,6 +693,10 @@ function updateFight(dt, menuTook) {
   const close = ['finish', 'cut'].includes(match.phase) || (match.phase === 'over' && match.cutDone) ? 1 : 0;
   fight.closeness += (close - fight.closeness) * (1 - Math.exp(-dt * 2.5));
   cam.close = fight.closeness;
+  // The music heats with the fight: up as the health runs down, hottest in a deciding round and at its end.
+  const low = Math.min(...fighters.map((f) => f.health / f.maxHealth));
+  const deciding = match.wins.some((w) => w >= save.settings.rounds - 1);
+  sound.intensity(['finish', 'cut', 'over'].includes(match.phase) ? 1 : 0.35 + 0.45 * (1 - low) + (deciding ? 0.25 : 0));
   const [a, b] = fighters;
   cam.frame(a, b, dt);
   hud.update(match, dt);

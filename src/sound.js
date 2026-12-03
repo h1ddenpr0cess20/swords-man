@@ -1,51 +1,41 @@
 /**
- * Every sound in the game, made on the spot (the engine's audio.js: no samples), and the music:
- * the engine's band playing each arena's own theme (its mood's), and a theme of its own in the
- * menus.
+ * Every sound in the game, made on the spot (the engine's audio.js: no samples), and the music: the game's own
+ * score (music.js), a piece for the menus and one for each arena, that grows as a fight heats up.
  */
 import { createAudio } from 'madness-engine/audio';
-import { createBand as createBandIII, THEMES as THEMES_III } from 'madness-engine/music/band.rocknroller-iii';
-import { createBand as createBandII, THEMES as THEMES_II } from 'madness-engine/music/band.rocknroller-ii';
+import { createScore, PIECE_FOR } from './music.js';
 
-/** The engine's bands, by the name a mood gives (`mood.music.band`), with their songs. */
-const BANDS = {
-  'music/band.rocknroller-iii': { make: createBandIII, themes: THEMES_III },
-  'music/band.rocknroller-ii': { make: createBandII, themes: THEMES_II },
-};
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export function createSound(settings) {
-  const bands = {};
-  let wanted = null;
+  let wanted = null, score = null, heat = 0;
   const audio = createAudio({
     storageKey: 'swords-man.muted',
     glue: true,
     volume: { music: settings.music, sfx: settings.sfx },
     onWake: () => { if (wanted) play(wanted); },
   });
-  const band = (name) => {
-    if (!audio.ctx) return null;
-    if (!bands[name]) bands[name] = (BANDS[name] ?? BANDS['music/band.rocknroller-iii']).make(audio.ctx, audio.music, audio.noise);
-    return bands[name];
-  };
   let playing = null;
-  function play(music) {
-    wanted = music;
+  /** Plays the music for `where`: 'menu', or an arena's id. */
+  function play(where) {
+    wanted = where;
     if (!audio.ctx) return;
-    const key = `${music.band}:${music.theme}`;
-    if (playing === key) return;
-    for (const b of Object.values(bands)) b.stop();
-    const themes = (BANDS[music.band] ?? BANDS['music/band.rocknroller-iii']).themes;
-    band(music.band)?.start(themes[music.theme] ?? Object.values(themes)[0], music.tempo);
-    playing = key;
+    score ??= createScore(audio.ctx, audio.music, audio.noise);
+    const id = PIECE_FOR[where] ?? PIECE_FOR.menu;
+    if (playing === id && score.playing) return;
+    score.start(id);
+    score.intensity(heat);
+    playing = id;
   }
 
   const s = {
     audio,
     wake: () => audio.wake(),
-    /** Plays a mood's music ({ band, theme, tempo }), unless it is already playing. */
+    /** Plays the music for 'menu' or an arena (by id), unless it is already playing. */
     music: play,
-    stopMusic() { wanted = null; playing = null; for (const b of Object.values(bands)) b.stop(); },
+    /** How hot the fight is, 0..1 (music.js: the parts that wait for it come in). */
+    intensity(v) { heat = v; score?.intensity(v); },
+    stopMusic() { wanted = null; playing = null; score?.stop(); },
     setVolume(which, v) { audio.setVolume(which, v); },
     toggleMute() { audio.setMuted(!audio.muted); return audio.muted; },
 
@@ -127,4 +117,4 @@ export function createSound(settings) {
 }
 
 /** The menus' music. */
-export const MENU_MUSIC = Object.freeze({ band: 'music/band.rocknroller-iii', theme: 'spain', tempo: 112 });
+export const MENU_MUSIC = 'menu';

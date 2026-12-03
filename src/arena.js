@@ -52,7 +52,7 @@ function floorMaps(GFX, name) {
 /**
  * Builds arena `a` for `stage`: the ring and what stands round it. Returns `{ group, enter(),
  * leave(), update(time, focus) }`: `enter` puts it on the stage in its mood (light, sky, film).
- * Its music is the mood's (`a.mood.music`); its weather is the mood's, at the size of the
+ * Its music is its own (music.js, by its id); its weather is the mood's, at the size of the
  * fighters (the engine's weather is made for a camera much further off).
  */
 export function buildArena(GFX, stage, a) {
