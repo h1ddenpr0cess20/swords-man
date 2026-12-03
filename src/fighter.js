@@ -21,7 +21,7 @@ export const TIMES = Object.freeze({
 });
 
 /** How fast each state is crossfaded into, seconds. */
-const FADE = { attack: 0.08, hit: 0.06, block: 0.09, dodge: 0.08, default: 0.16 };
+const FADE = { attack: 0.11, hit: 0.1, block: 0.11, dodge: 0.1, default: 0.18 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
@@ -206,7 +206,9 @@ export function createFighter(GFX, def, body, weapon) {
     const now = clipState();
     const changed = f.shown && (f.shown.clip !== now.clip || f.shown.attack !== now.attack || f.shown.bow !== now.bow || (now.clip === 'attack' && now.t < f.shown.t - 0.2));
     if (changed) {
-      f.from = f.shown;
+      // From the pose as it is on the screen (a human keeps it: freeze), so a move cut in on another never snaps.
+      if (body.freeze) body.freeze();
+      f.from = body.freeze ? 'frozen' : f.shown;
       f.fade = 0;
       f.fadeTime = FADE[f.state] ?? FADE.default;
     }
