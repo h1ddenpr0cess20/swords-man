@@ -179,3 +179,76 @@ export function connectedPads() {
 }
 
 export { activePad };
+
+/**
+ * Two on one keyboard (Versus with no second controller): each player has a side of it.
+ * Player one, the left: WASD move, F cut, G heavy, H kick, Space dodges, left Shift guards, R Edge Art, T taunt.
+ * Player two, the right: the arrows move, comma cut, period heavy, slash kick, right Ctrl dodges, right Shift
+ * guards, the quote key Edge Art, semicolon taunt (or the number pad: 1 cut, 2 heavy, 3 kick, 0 dodge, 5 guard);
+ * Enter picks in the menus.
+ */
+export const KEY_SIDES = Object.freeze({
+  left: {
+    move: { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' },
+    presses: { KeyF: ['light', 'start'], KeyG: 'heavy', KeyH: 'kick', Space: 'dodge', KeyR: 'art', KeyT: 'taunt' },
+    holds: { ShiftLeft: 'block' },
+    labels: { light: 'F', heavy: 'G', kick: 'H', dodge: 'Space', block: 'Left Shift', art: 'R', taunt: 'T', start: 'F', back: 'Esc', pause: 'Esc' },
+  },
+  right: {
+    move: { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' },
+    presses: {
+      Comma: 'light', Period: 'heavy', Slash: 'kick', ControlRight: 'dodge', Quote: 'art', Semicolon: 'taunt',
+      Numpad1: 'light', Numpad2: 'heavy', Numpad3: 'kick', Numpad0: 'dodge', Numpad4: 'art',
+      Enter: 'start', NumpadEnter: 'start', Backspace: 'back',
+    },
+    holds: { ShiftRight: 'block', Numpad5: 'block' },
+    labels: { light: ',', heavy: '.', kick: '/', dodge: 'Right Ctrl', block: 'Right Shift', art: "'", taunt: ';', start: 'Enter', back: 'Backspace', pause: 'Esc' },
+  },
+});
+
+/** A player on one side of the keyboard (KEY_SIDES): the same face as a pad player. `dispose()` lets go of the keys. */
+export function createKeysPlayer(side) {
+  const map = KEY_SIDES[side];
+  const held = new Set(), holds = new Set(), queue = [];
+  let presses = [], nav = [], yaw = 0;
+  const down = (e) => {
+    const m = map.move[e.code], p = map.presses[e.code], h = map.holds[e.code];
+    if (!m && !p && !h) return;
+    // (The slash and quote keys would open the browser's quick find.)
+    if (!(e.target instanceof HTMLButtonElement)) e.preventDefault();
+    if (m) { if (!e.repeat) queue.push(m); held.add(m); }
+    if (h) holds.add(h);
+    if (p && !e.repeat) queue.push(...[p].flat());
+  };
+  const up = (e) => { const m = map.move[e.code], h = map.holds[e.code]; if (m) held.delete(m); if (h) holds.delete(h); };
+  const blur = () => { held.clear(); holds.clear(); };
+  addEventListener('keydown', down);
+  addEventListener('keyup', up);
+  addEventListener('blur', blur);
+  return {
+    index: -1,
+    keys: side,
+    poll(dt, viewYaw) {
+      yaw = viewYaw;
+      const all = queue.splice(0);
+      nav = all.filter((p) => DIRECTIONS.includes(p));
+      presses = all.filter((p) => !DIRECTIONS.includes(p));
+    },
+    get connected() { return true; },
+    get presses() { return presses; },
+    has(name) { return presses.includes(name); },
+    get nav() { return nav; },
+    intent() {
+      const out = fresh();
+      const x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0), y = (held.has('up') ? 1 : 0) - (held.has('down') ? 1 : 0);
+      const l = Math.hypot(x, y) || 1;
+      Object.assign(out, toWorld(x / l, y / l, yaw));
+      for (const p of presses) if (FIGHT.includes(p)) out[p] = true;
+      out.block = holds.has('block');
+      return out;
+    },
+    label: (action) => map.labels[action] ?? action,
+    rumble() {},
+    dispose() { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); },
+  };
+}

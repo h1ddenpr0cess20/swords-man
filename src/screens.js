@@ -39,7 +39,7 @@ export function mainMenu(game) {
   const menu = list([
     { label: 'Arcade', value: () => (game.save.cleared.length ? `<b>${game.save.cleared.length}</b> cleared` : 'Eight to beat'), pick: () => game.selectFighter({ mode: 'arcade' }) },
     { label: 'Quick Fight', value: () => 'You against one', pick: () => game.selectFighter({ mode: 'quick' }) },
-    { label: 'Versus', value: () => (game.pads().length ? 'Two players' : 'Needs a controller'), off: () => !game.pads().length, pick: () => game.selectFighter({ mode: 'versus' }) },
+    { label: 'Versus', value: () => (game.pads().length ? 'Two players' : 'Two on one keyboard'), pick: () => game.selectFighter({ mode: 'versus' }) },
     { label: 'Armory', value: () => 'Blades · Finishes · Cuts', pick: () => game.armory() },
     { label: 'Options', pick: () => game.options() },
     { label: 'How to Play', pick: () => game.howTo() },
