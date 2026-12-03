@@ -130,7 +130,6 @@ const preview = (() => {
 
   return {
     get shown() { return shown; },
-    get busy() { return !!pending; },
     title() {
       useArena(ARENAS[(save.record.wins + save.record.losses) % ARENAS.length].id);
       const def = castById(save.fighter);
@@ -262,7 +261,9 @@ const game = {
     sound.setVolume('music', s.music);
     sound.setVolume('sfx', s.sfx);
     if (roster.detail !== s.detail) { preview.clear(); roster.clear(); roster.detail = s.detail; }
-    if (!params.has('lowres')) stage.renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, GRAPHICS[s.graphics].pixelRatio));
+    // (Only on a change: setting it reallocates the drawing buffer.)
+    const ratio = params.has('lowres') ? 1 : Math.min(globalThis.devicePixelRatio || 1, GRAPHICS[s.graphics].pixelRatio);
+    if (stage.renderer.getPixelRatio() !== ratio) stage.renderer.setPixelRatio(ratio);
   },
   resetCamera() { cam.reset(); },
   title() { leaveFight(); sound.music(MENU_MUSIC); open(S.titleScreen(game)); },
@@ -632,39 +633,10 @@ function step(dt) {
   else {
     preview.update(dt);
     fx.update(dt);
-    warmIdle(dt);
   }
   arena?.update(time, stage.target);
   fx.weather(dt, stage.target.x, stage.target.z);
   stage.shake *= Math.exp(-dt * 14);
-}
-
-/**
- * In the menus, while nobody is pressing anything, the fighters not yet built are built, one at a time, a
- * moment apart: by the time one is picked, it is ready, and the cursor never waits on a build.
- */
-let idle = 0;
-const busyHands = () => { idle = 0; };
-for (const e of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(e, busyHands, { passive: true });
-function warmIdle(dt) {
-  if (p1.nav.length || p1.presses.length || p2?.nav.length || p2?.presses.length) idle = 0;
-  idle += dt;
-  if (idle < 1.2 || preview.busy || !screen) return;
-  const next = CAST.find((c) => !roster.built(c));
-  if (!next) return;
-  // Built, and drawn once (a speck where the camera looks), so its shaders are compiled and its textures sent
-  // now, not the first time the cursor comes to it.
-  const body = roster.take(next);
-  body.group.scale.setScalar(1e-4);
-  body.group.position.copy(stage.target);
-  stage.scene.add(body.group);
-  body.group.updateMatrixWorld(true);
-  stage.render();
-  body.group.scale.setScalar(1);
-  body.group.position.set(0, 0, 0);
-  roster.give(body);
-  // (The build took a while: the next one waits as long again, from now.)
-  idle = 0.4;
 }
 
 function updateFight(dt, menuTook) {
