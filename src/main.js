@@ -650,15 +650,21 @@ function step(dt) {
   let menuTook = false;
   if (screen) {
     menuTook = true;
+    // A press that opens another screen is spent on it: the one it opens hears nothing till next frame
+    // (or player two's pick in Versus would pick the arena too, the same button still down).
+    const shown = screen, still = () => screen === shown;
     const who = screen.player === 'p2' && p2 ? p2 : p1;
-    for (const d of who.nav) screen?.nav(d);
-    for (const p of who.presses) if (screen?.press(p)) break;
+    for (const d of who.nav) if (still()) screen.nav(d);
+    for (const p of who.presses) if (!still() || screen.press(p)) break;
     // On one keyboard, player one's F picks too (their other keys are the main keyboard's already).
-    if (keysVs && who === p1 && keysVs.p1.has('start')) screen?.press('start');
+    if (still() && keysVs && who === p1 && keysVs.p1.has('start')) screen.press('start');
     // A screen either may answer (the arena, in Versus): player two's controller too.
-    if (screen?.player === 'both' && p2 && !keysVs) { for (const d of p2.nav) screen?.nav(d); for (const p of p2.presses) if (screen?.press(p)) break; }
+    if (still() && screen.player === 'both' && p2 && !keysVs) {
+      for (const d of p2.nav) if (still()) screen.nav(d);
+      for (const p of p2.presses) if (!still() || screen.press(p)) break;
+    }
     // Player one can always back out of player two's screen.
-    if (who === p2 && screen && p1.has('back')) screen.press('back');
+    if (still() && who === p2 && p1.has('back')) screen.press('back');
   }
 
   if (fight) updateFight(dt, menuTook);

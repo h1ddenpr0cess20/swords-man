@@ -85,12 +85,21 @@ export function createPlayerOne(surface, { anchor = () => null } = {}) {
   });
   const step = stepper();
   let stick = { x: 0, y: 0 }, yaw = 0, nav = [], presses = [];
+  // Just after the controller read is changed (usePad), a button still down from the press that
+  // changed it would read as pressed again (the engine forgets what was down): not till it is let go.
+  let settling = false;
   return {
     input,
     poll(dt, viewYaw) {
       yaw = viewYaw;
       stick = input.stick();
       presses = input.take();
+      if (settling) {
+        const pad = input.pad;
+        const down = pad ? padPresses((i) => pad.held(i)) : {};
+        presses = presses.filter((p) => !down[p]);
+        if (!Object.values(down).some(Boolean)) settling = false;
+      }
       // In the menus: the keys a step a press; the pad's stick and d-pad a step, then repeating.
       nav = presses.filter((p) => DIRECTIONS.includes(p));
       const pad = input.pad;
@@ -124,7 +133,7 @@ export function createPlayerOne(surface, { anchor = () => null } = {}) {
       if (pad && PAD_BUTTONS[action] !== undefined) return pad.label(PAD_BUTTONS[action]);
       return KEY_LABELS[action] ?? action;
     },
-    usePad: (i) => input.usePad(i),
+    usePad(i) { input.usePad(i); settling = true; },
     rumble: (o) => input.rumble(o),
   };
 }
@@ -135,7 +144,7 @@ export const KEY_LABELS = Object.freeze({
 
 /** Player two, on the controller at `index` only. Same buttons as player one's pad. */
 export function createPadPlayer(index) {
-  let now = readPad(null), was = {}, presses = [], yaw = 0;
+  let now = readPad(null), was = null, presses = [], yaw = 0;
   const step = stepper();
   let nav = [];
   return {
@@ -149,7 +158,8 @@ export function createPadPlayer(index) {
       if (!pad) { nav = []; return; }
       const b = (i) => now.held(i);
       const map = padPresses(b);
-      for (const k of Object.keys(map)) if (map[k] && !was[k]) presses.push(k);
+      // (What is already down when it starts listening is not a press: it was pressed for something else.)
+      if (was) for (const k of Object.keys(map)) if (map[k] && !was[k]) presses.push(k);
       was = map;
       let nx = now.left[0], ny = now.left[1];
       if (b(PAD.up)) ny = 1; else if (b(PAD.down)) ny = -1;
