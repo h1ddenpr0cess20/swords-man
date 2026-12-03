@@ -427,7 +427,11 @@ function onEvent(name, d) {
   const m = fight.match;
   switch (name) {
     case 'intro': hud.banner(`${fight.fighters[0].def.name}<small>versus ${fight.fighters[1].def.name}</small>`, { time: 2 }); break;
-    case 'ready': hud.banner(d.last ? 'Final Round' : `Round ${d.round}`, { time: 1.4 }); break;
+    case 'ready':
+      hud.banner(d.last ? 'Final Round' : `Round ${d.round}`, { time: 1.4 });
+      // Back to their marks: the camera with them, player one on the left again.
+      if (d.round > 1) cam.frame(fight.fighters[0], fight.fighters[1], 0, true);
+      break;
     case 'fight': hud.banner('Fight!', { tone: 'gold', time: 0.8 }); sound.bell(); break;
     case 'swing': sound.swing(d.move?.def.heavy, d.blade?.speed ?? 1); break;
     case 'kick': sound.kick(); break;
@@ -680,8 +684,22 @@ function updateFight(dt, menuTook) {
 game.applySettings();
 open(S.titleScreen(game));
 sound.music(MENU_MUSIC);
-// (At most 60 frames a second: a faster screen gets no more work than a 60 Hz one.)
-stage.run(frame, { fps: 60 });
+// The game's own loop: at most 60 frames a second in a fight (a faster screen gets no more work than a 60 Hz
+// one), and 30 in the menus, where a fighter idling in their stance needs no more.
+{
+  let last = null, due = 0;
+  stage.renderer.setAnimationLoop((now) => {
+    const fps = fight && !screen ? 60 : 30;
+    // (A millisecond early counts, so a screen at that rate draws every frame.)
+    if (now < due - 1) return;
+    due = Math.max(due + 1000 / fps, now - 1000 / fps);
+    const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    frame(dt);
+    stage.look();
+    stage.render();
+  });
+}
 loading.classList.add('hidden');
 
 // For tests and the curious.

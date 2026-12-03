@@ -44,7 +44,9 @@ export function createFightCamera(stage) {
       const options = [line + Math.PI / 2, line - Math.PI / 2];
       const view = stage.view;
       const current = view.aim.yaw - cam.yaw;
-      const near = Math.abs(wrap(options[0] - current)) <= Math.abs(wrap(options[1] - current)) ? 0 : 1;
+      // On a cut to it (a round starting), the side that has `a` (player one) on the left, under their bar;
+      // after that, whichever side it is already on, so it never swings across them.
+      const near = jump ? 1 : Math.abs(wrap(options[0] - current)) <= Math.abs(wrap(options[1] - current)) ? 0 : 1;
       let yaw = options[near] + cam.yaw;
       // The short way round from where it is aiming.
       yaw = view.aim.yaw + wrap(yaw - view.aim.yaw);
