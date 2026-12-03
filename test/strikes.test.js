@@ -12,7 +12,7 @@ const make = (id) => { const c = castById(id); return createFighter(GFX, c, buil
 function throwAt(a, b, move, distance) {
   a.reset(); b.reset();
   a.place(0, 0, 0); b.place(0, distance, Math.PI);
-  for (let i = 0; i < 3; i++) { a.pose(1 / 60); b.pose(1 / 60); }
+  for (let i = 0; i < 30; i++) { a.pose(1 / 60); b.pose(1 / 60); }
   a.attack(move, { foe: b });
   const hands = [];
   for (let i = 0; i < 150 && a.state === 'attack'; i++) {
@@ -41,7 +41,8 @@ test('bare hands land with the fist that throws: the jab and hook the left, the 
   assert.equal(throwAt(oshiro, kaito, 'spin-kick', 1.2).length, 1);
 });
 
-test('a weapon in each hand lands twice, right then left', () => {
-  assert.deepEqual(throwAt(rosa, kaito, 'thrust', 1.1), ['R', 'L']);
-  assert.deepEqual(throwAt(rosa, kaito, 'smite', 1.1), ['R', 'L']);
+test('a weapon in each hand lands twice, right then left, from up close to as far as it darts', () => {
+  for (const move of ['slash', 'thrust', 'smite']) {
+    for (const d of [0.8, 1.1, 1.4]) for (let i = 0; i < 2; i++) assert.deepEqual(throwAt(rosa, kaito, move, d), ['R', 'L'], `${move} at ${d}`);
+  }
 });

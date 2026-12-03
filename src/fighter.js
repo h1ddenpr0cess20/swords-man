@@ -228,6 +228,8 @@ export function createFighter(GFX, def, body, weapon) {
       f.from = body.freeze ? 'frozen' : f.shown;
       f.fade = 0;
       f.fadeTime = FADE[f.state] ?? FADE.default;
+      // A weapon in each hand strikes early, the right hand's first: all the way into its swing by then, not still blending in short of it.
+      if (f.state === 'attack' && f.move?.windows.length > 1) f.fadeTime = Math.min(f.fadeTime, 0.7 * f.move.windows[0].from * f.move.time);
     }
     f.shown = now;
     f.fade = Math.min(f.fadeTime, f.fade + dt);
@@ -338,12 +340,14 @@ export function stepFighter(f, dt, intent, foe, events = () => {}) {
     }
     case 'attack': {
       const m = f.move;
+      const was = m.t;
       m.t += dt / m.time;
       const d = m.def;
-      // Closing (or giving) ground over the wind-up (to the first strike, with a weapon in each hand).
+      // Closing (or giving) ground over the wind-up (to the first strike, with a weapon in each hand):
+      // all of it by then, however few frames that is.
       const open = m.windows[0].from;
-      if (m.t < open) {
-        const k = dt / (open * m.time);
+      if (was < open) {
+        const k = (Math.min(m.t, open) - was) / open;
         f.x += Math.sin(f.yaw) * m.step * k; f.z += Math.cos(f.yaw) * m.step * k;
       }
       // Another button in the recovery chains on; an Edge Art runs its own moves.

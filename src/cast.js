@@ -78,7 +78,7 @@ export const CAST = Object.freeze([
     outfit: ['briefs', 'bra', 'tank', 'jeans', 'dressBelt', 'boots'], look: { skin: '#e2b48e', iris: '#3a2416', hair: '#1a0e0a', tank: '#5a1030', denim: '#1e2230', beltLeather: '#141012', boot: '#141012' },
     stance: 'fencing', chain: ['slash', 'thrust', 'slash'], heavy: 'smite', kick: 'side-kick', art: ['thrust', 'whirl', 'slash'],
     blade: 'twin-knives', finish: { blade: 'chrome', hilt: 'titanium', grip: '#141414' },
-    health: 94, speed: 1.2, power: 1, ai: { press: 0.8, guard: 0.35, side: 0.75 }, hue: '#e83a8a', unlock: 1,
+    health: 100, speed: 1.2, power: 1.1, ai: { press: 0.8, guard: 0.35, side: 0.75 }, hue: '#e83a8a', unlock: 1,
   },
   {
     id: 'deacon', name: 'Deacon Booker', title: 'The Morning Star', blurb: 'Thirty years preaching hellfire from the pulpit. Then he found something that makes the point quicker.',
