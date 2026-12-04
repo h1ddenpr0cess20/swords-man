@@ -21,7 +21,7 @@ npm run dev
 
 | Fighter | Title | Style | Blade |
 | --- | --- | --- | --- |
-| Kaito Mura | The Last Ronin | Kendo | Plain Sword |
+| Kaito Mura | The Last Ronin | Kendo | Katana |
 | Valka Strand | The Red Viper | Fencing | Krystal Sword |
 | Brick Malone | The Wrecking Ball | Hasso | Banana Broadsword |
 | Ulrik Stormvald | The Berserker | Jodan | Plain Greatsword |
@@ -42,8 +42,12 @@ Met by clearing the Arcade, one more each time:
 | 5 | Lord Ashcombe | The Gentleman | Waki | Marc's Sword |
 | 6 | Auntie Lin | The Teahouse Widow | Gedan | Granite Sword |
 | 7 | Rosa Navarro | The Switchblade | Fencing | Twin Knives |
+| 8 | Tommy Dugan | The Cleanup Hitter | Batter | Baseball Bat |
+| 9 | Akane Shirai | The Drawn Blade | Iai | Katana |
+| 10 | Hiroshi Tanaka | The Salaryman | Jodan | Katana |
+| 11 | Walter Pruitt | The Club Champion | Gedan | Putter |
 
-The Twin Knives, the Morningstar and Kenta's bare hands are signature weapons: theirs whoever plays them, and not sold in the Armory. With a knife in each hand every cut comes as a one-two, right then left, and a short blade darts further in to land. The Morningstar strikes with its head. Kenta fights with jabs, crosses, hooks and a spinning back kick, guards with his forearms, and finishes with a knife-hand chop.
+The Twin Knives, the Morningstar, the Baseball Bat, the Putter and Kenta's bare hands are signature weapons: theirs whoever plays them, and not sold in the Armory. (The Katana is a sword: it is sold there, and Kaito, Akane and Tanaka carry one.) With a knife in each hand every cut comes as a one-two, right then left, and a short blade darts further in to land. The Morningstar strikes with its head. Tommy swings the bat with both hands through the ball, bunts it out level, and turns toward you as he swings, as a kick or a fist does; Walter swings the putter by its head. Kenta fights with jabs, crosses, hooks and a spinning back kick, guards with his forearms, and finishes with a knife-hand chop.
 
 ## Fighting
 

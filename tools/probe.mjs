@@ -1,15 +1,18 @@
 // Probes each move's blade path: where the blade goes, when, and at what distance it would catch a body.
 // node tools/probe.mjs [weapon factory, or 'fists'] [moves,...] [stance]   (fists: either forearm, elbow to knuckles)
+// HEAD=0.3 strikes with the last 0.3 m of it (a bat's barrel, a club's head) instead of along its blade, as a `head` weapon does.
 import * as GFX from 'madness-engine/gfx';
 import { createHuman } from 'madness-engine/people';
+import * as Props from 'madness-engine/props';
 import * as W from 'madness-engine/weapons';
 
 const man = createHuman(GFX, { detail: 0.5, glasses: null });
 const factory = process.argv[2] ?? 'createRegularSword';
 const fists = factory === 'fists';
-const sword = fists ? null : W[factory](GFX);
+const sword = fists ? null : (W[factory] ?? Props[factory])(GFX);
 const box = fists ? null : new GFX.Box3().setFromObject(sword.group);
-const base = fists ? 0 : sword.gripBounds.top + 0.04, tip = fists ? 0 : box.max.y - 0.01;
+const head = Number(process.env.HEAD ?? 0);
+const base = fists ? 0 : head ? box.max.y - head : sword.gripBounds.top + 0.04, tip = fists ? 0 : box.max.y - 0.01;
 if (!fists) man.hold(sword);
 const pv = (n) => man.skeleton.pivots[man.skeleton.index.get(n)];
 const arm = (S) => [new GFX.Vector3(...man.point(`fore${S}`, pv(`fore${S}`))), new GFX.Vector3(...man.point(`hand${S}`, pv(`middle1${S}`)))];
