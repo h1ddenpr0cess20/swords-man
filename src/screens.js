@@ -25,7 +25,7 @@ const isLocked = (game, def) => !isUnlocked(def, game.save.clears);
 /** What it takes to meet a locked fighter. */
 const toUnlock = (game, def) => { const n = def.unlock - game.save.clears; return n === 1 ? 'Clear the Arcade once more' : `Clear the Arcade ${n} more times`; };
 /** Counts in words, for the title. */
-const COUNT = { 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen' };
+const COUNT = { 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen', 17: 'Seventeen', 18: 'Eighteen', 19: 'Nineteen', 20: 'Twenty' };
 
 /** The press-start screen. */
 export function titleScreen(game) {

@@ -31,6 +31,11 @@ export const MOVES = Object.freeze({
   'front-kick': { attack: 'front-kick', time: 0.7, active: [0.22, 0.55], reach: 0.8, step: 0.7, damage: 5, guard: 0, stun: 0.6, push: 0.55, cancel: 0.7, kick: true },
   'side-kick': { attack: 'side-kick', time: 0.75, active: [0.22, 0.6], reach: 0.8, step: 0.7, damage: 6, guard: 0, stun: 0.6, push: 0.65, cancel: 0.72, kick: true },
   'back-kick': { attack: 'back-kick', time: 0.85, active: [0.3, 0.7], reach: 0.95, step: 0.6, damage: 7, guard: 0, stun: 0.65, push: 0.7, cancel: 0.78, kick: true },
+  // A bat's, from the batter's stance (windows read off the barrel's real path: HEAD=0.3 tools/probe.mjs createBaseballBat). `aim`: the swing goes
+  // through the plate, off to the side of the line he faces down, so he is turned into it over the wind-up, as for a kick.
+  bunt: { attack: 'bunt', time: 0.52, active: [0.4, 0.56], reach: 1.0, step: 0.4, damage: 6, guard: 10, stun: 0.3, push: 0.15, cancel: 0.5, aim: true },
+  swing: { attack: 'swing', time: 0.78, active: [0.38, 0.54], reach: 1.1, step: 0.4, damage: 10, guard: 16, stun: 0.4, push: 0.3, cancel: 0.62, aim: true },
+  homer: { attack: 'swing', time: 1.06, active: [0.38, 0.54], reach: 1.1, step: 0.45, damage: 17, guard: 34, stun: 0.6, push: 0.8, cancel: 0.76, heavy: true, aim: true },
   // Bare hands, from a boxer's guard (their windows read off the fists' real paths: tools/probe.mjs fists).
   jab: { attack: 'jab', time: 0.42, active: [0.14, 0.34], reach: 1.0, step: 0.5, damage: 6, guard: 9, stun: 0.3, push: 0.12, cancel: 0.4, fist: true, hand: 'L' },
   cross: { attack: 'cross', time: 0.5, active: [0.2, 0.42], reach: 0.8, step: 0.55, damage: 8, guard: 12, stun: 0.34, push: 0.2, cancel: 0.5, fist: true, hand: 'R' },

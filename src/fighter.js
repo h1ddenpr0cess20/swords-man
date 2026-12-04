@@ -176,13 +176,13 @@ export function createFighter(GFX, def, body, weapon) {
         return [new GFX.Vector3(...body.point(`fore${hand}`, pivot(`fore${hand}`))).applyMatrix4(m), new GFX.Vector3(...body.point(`hand${hand}`, pivot(`middle1${hand}`))).applyMatrix4(m)];
       }
       const w = hand === 'L' && weapon.offhand ? weapon.offhand : weapon, m = w.group.matrixWorld;
-      return [v.set(0, w.strike.base, 0).applyMatrix4(m).clone(), v.set(0, w.strike.tip, 0).applyMatrix4(m).clone()];
+      return [v.set(0, w.strike.base, 0).applyMatrix4(m).clone(), v.set(w.strike.tipX ?? 0, w.strike.tip, 0).applyMatrix4(m).clone()];
     },
 
     /** Where the point of the blade is, in the world (for sparks and the trail; the right fist, bare-handed). */
     tip() {
       if (weapon.fists) return f.strike('R')[1];
-      return v.set(0, weapon.strike.tip, 0).applyMatrix4(weapon.group.matrixWorld).clone();
+      return v.set(weapon.strike.tipX ?? 0, weapon.strike.tip, 0).applyMatrix4(weapon.group.matrixWorld).clone();
     },
   };
 
@@ -256,14 +256,16 @@ export function createFighter(GFX, def, body, weapon) {
   const aims = {};
   for (const id of new Set([...def.chain, def.heavy, def.kick, ...def.art])) {
     const m = MOVES[id];
-    if (!m || !(m.kick || m.leg || m.fist)) continue;
+    if (!m || !(m.kick || m.leg || m.fist || m.aim)) continue;
     const [w] = windowsOf(m);
     f.move = { def: m };
     body.setStyle({ ...style, attack: m.attack });
     body.pose({ clip: 'attack', t: (w.from + w.to) / 2, time: 0, attack: m.attack, stance: def.stance });
     root.updateMatrixWorld(true);
     const [, tip] = f.strike(w.hand);
-    aims[id] = Math.max(-0.7, Math.min(0.7, -Math.atan2(tip.x, tip.z)));
+    // (A bat's swing is a quarter turn off the line he faces down: it may be turned into as far as that.)
+    const most = m.aim ? 1.4 : 0.7;
+    aims[id] = Math.max(-most, Math.min(most, -Math.atan2(tip.x, tip.z)));
   }
   f.move = null;
   f.aims = aims;

@@ -51,7 +51,8 @@ test('a signature weapon belongs to exactly one fighter, is not sold, and a pair
 
 test('the new fighters are met one Arcade clear at a time, and the first eight from the start', () => {
   const at = (n) => CAST.filter((c) => isUnlocked(c, n) && !c.boss).length;
+  assert.equal(CAST.length, 20, 'twenty fighters, the Smith among them');
   assert.equal(at(0), 8);
-  for (let n = 1; n <= 7; n++) assert.equal(at(n), 8 + n, `after ${n} clears`);
+  for (let n = 1; n <= 11; n++) assert.equal(at(n), 8 + n, `after ${n} clears`);
   assert.ok(!isUnlocked(CAST.find((c) => c.boss), 0) && isUnlocked(CAST.find((c) => c.boss), 1));
 });

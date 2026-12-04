@@ -20,7 +20,7 @@ export const PHASES = Object.freeze({ intro: 2.1, ready: 1.5, fightBanner: 0.7, 
 export const SLOW = Object.freeze({ scale: 0.3, time: 1.1 });
 
 /** The Final Cut each character does when the computer plays them. */
-export const CPU_CUTS = Object.freeze({ kaito: 'iaido', valka: 'riposte', specter: 'whirl', brick: 'whirl', ulrik: 'men', goro: 'bow', roland: 'riposte', dante: 'men', smith: 'iaido', rosa: 'whirl', oshiro: 'men', deacon: 'men', josie: 'riposte', zeke: 'whirl', ashcombe: 'bow', lin: 'iaido' });
+export const CPU_CUTS = Object.freeze({ kaito: 'iaido', valka: 'riposte', specter: 'whirl', brick: 'whirl', ulrik: 'men', goro: 'bow', roland: 'riposte', dante: 'men', smith: 'iaido', rosa: 'whirl', oshiro: 'men', deacon: 'men', josie: 'riposte', zeke: 'whirl', ashcombe: 'bow', lin: 'iaido', dugan: 'whirl', akane: 'iaido', tanaka: 'men', pruitt: 'bow' });
 
 const none = () => ({ mx: 0, mz: 0, light: false, heavy: false, kick: false, art: false, dodge: false, taunt: false, block: false });
 
