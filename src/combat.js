@@ -63,11 +63,21 @@ export function resolveStrike(a, b, events = () => {}) {
   const windows = m.windows ?? [{ from: m.def.active[0], to: m.def.active[1], hand: 'R', share: 1 }];
   for (let i = 0; i < windows.length; i++) {
     const w = windows[i];
-    if ((m.hits ? m.hits[i] : m.landed) || m.t < w.from || m.t > w.to) continue;
+    if (m.hits ? m.hits[i] : m.landed) continue;
+    const path = a.strikePaths?.[i];
+    if (!path && (m.t < w.from || m.t > w.to)) continue;
     const now = w.hand === 'L' ? a.strikeNowL : a.strikeNow, was = w.hand === 'L' ? a.strikeWasL : a.strikeWas;
     if (!now) continue;
     // (A foot, or a fist, is wider than the line along it.)
-    const at = sweep(was ?? now, now, b.hurt(), m.def.kick || m.def.leg ? 0.05 : m.def.fist ? 0.08 : 0.03);
+    if (path && !path.length) continue;
+    const capsules = b.hurt();
+    const pad = m.def.kick || m.def.leg ? 0.05 : m.def.fist ? 0.08 : 0.03;
+    let at = null;
+    if (path) {
+      for (let j = 1; j < path.length && !at; j++) at = sweep(path[j - 1], path[j], capsules, pad);
+    } else {
+      at = sweep(was ?? now, now, capsules, pad);
+    }
     if (!at) continue;
     if (m.hits) m.hits[i] = true;
     m.landed = true;

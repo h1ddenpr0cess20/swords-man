@@ -9,16 +9,16 @@ import { resolveStrike } from '../src/combat.js';
 const make = (id) => { const c = castById(id); return createFighter(GFX, c, buildBody(GFX, c, { detail: 0.5 }), buildBlade(GFX, c.blade, c.finish)); };
 
 /** Fighter `a` throws `move` at `b`, standing still `distance` away. Returns each hit's window hand, in order. */
-function throwAt(a, b, move, distance) {
+function throwAt(a, b, move, distance, dt = 1 / 60) {
   a.reset(); b.reset();
   a.place(0, 0, 0); b.place(0, distance, Math.PI);
   for (let i = 0; i < 30; i++) { a.pose(1 / 60); b.pose(1 / 60); }
   a.attack(move, { foe: b });
   const hands = [];
   for (let i = 0; i < 150 && a.state === 'attack'; i++) {
-    stepFighter(a, 1 / 60, { mx: 0, mz: 0 }, b);
+    stepFighter(a, dt, { mx: 0, mz: 0 }, b);
     if (!a.move) break;
-    a.pose(1 / 60); b.pose(1 / 60);
+    a.pose(dt); b.pose(dt);
     const before = a.move.hits.slice();
     if (resolveStrike(a, b)) {
       hands.push(a.move ? a.move.windows[a.move.hits.findIndex((h, j) => h && !before[j])].hand : '?');
@@ -44,5 +44,15 @@ test('bare hands land with the fist that throws: the jab and hook the left, the 
 test('a weapon in each hand lands twice, right then left, from up close to as far as it darts', () => {
   for (const move of ['slash', 'thrust', 'smite']) {
     for (const d of [0.8, 1.1, 1.4]) for (let i = 0; i < 2; i++) assert.deepEqual(throwAt(rosa, kaito, move, d), ['R', 'L'], `${move} at ${d}`);
+  }
+});
+
+
+test('the paired slash follows the animated arc at 30, 60 and 120 Hz without adding reach', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const distance of [0.8, 1.1, 1.4]) {
+      assert.deepEqual(throwAt(rosa, kaito, 'slash', distance, 1 / hz), ['R', 'L'], `${hz} Hz at ${distance}`);
+    }
+    assert.deepEqual(throwAt(rosa, kaito, 'slash', 2.5, 1 / hz), [], `${hz} Hz out of range`);
   }
 });
