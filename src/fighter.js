@@ -97,6 +97,7 @@ export function createFighter(GFX, def, body, weapon) {
     cut: null, victim: false,
     /** Where the blade (or foot) was last frame and is now, in the world: [base, tip] of each (and the left hand's, a pair's). */
     strikeWas: null, strikeNow: null, strikeWasL: null, strikeNowL: null,
+    strikePaths: null,
 
     place(x, z, yaw) { f.x = x; f.z = z; f.yaw = yaw; f.vx = f.vz = 0; },
 
@@ -217,6 +218,34 @@ export function createFighter(GFX, def, body, weapon) {
 
   const style = { stance: def.stance, attack: 'slash', after: footwork };
 
+  let posedMove = null;
+  // The paired slash travels in a tight arc: the chord between rendered frames can miss
+  // a contact the animated knife actually makes. Sample the animation, only in its hit windows.
+  function sampleSlash(now, old, dt) {
+    const move = f.move;
+    if (move?.def.attack !== 'slash' || move.windows.length !== 2) return null;
+    const start = posedMove === move ? old.t : 0;
+    const span = now.t - start;
+    if (span <= 0) return null;
+    const x = root.position.x, z = root.position.z, yaw = root.rotation.y;
+    const turn = angleTo(yaw, f.yaw);
+    return move.windows.map((w, index) => {
+      if (move.hits[index]) return [];
+      const from = Math.max(start, w.from), to = Math.min(now.t, w.to);
+      if (from > to) return [];
+      const steps = Math.max(1, Math.ceil((to - from) / 0.016));
+      return Array.from({ length: steps + 1 }, (_, i) => {
+        const t = from + (to - from) * i / steps;
+        const mix = (t - start) / span;
+        body.pose({ ...now, t, time: now.time - dt * (1 - mix) });
+        root.position.set(x + (f.x - x) * mix, 0, z + (f.z - z) * mix);
+        root.rotation.y = yaw + turn * mix;
+        root.updateMatrixWorld(true);
+        return f.strike(w.hand);
+      });
+    });
+  }
+
   /** Poses the body for this frame, crossfading from the last state's clip into this one's. */
   f.pose = (dt) => {
     f.clock += dt;
@@ -231,10 +260,12 @@ export function createFighter(GFX, def, body, weapon) {
       // A weapon in each hand strikes early, the right hand's first: all the way into its swing by then, not still blending in short of it.
       if (f.state === 'attack' && f.move?.windows.length > 1) f.fadeTime = Math.min(f.fadeTime, 0.7 * f.move.windows[0].from * f.move.time);
     }
+    body.setStyle(style);
+    f.strikePaths = f.state === 'attack' ? sampleSlash(now, f.shown, dt) : null;
+    posedMove = f.state === 'attack' ? f.move : null;
     f.shown = now;
     f.fade = Math.min(f.fadeTime, f.fade + dt);
     const mix = smooth(f.fade / f.fadeTime);
-    body.setStyle(style);
     body.pose(mix < 1 && f.from ? { ...now, from: f.from, mix } : now);
     root.position.set(f.x, 0, f.z);
     root.rotation.y = f.yaw;
