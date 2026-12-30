@@ -2,7 +2,7 @@
  * Every sound in the game, made on the spot (the engine's audio.js: no samples), and the music: the game's own
  * score (music.js), a piece for the menus and one for each arena, that grows as a fight heats up.
  */
-import { createAudio } from 'madness-engine/audio';
+import { createAudio } from 'madness-classics/audio';
 import { createScore, PIECE_FOR } from './music.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);

@@ -4,10 +4,10 @@
  * RING meters across the middle; the fighters are kept on it.
  */
 import { FLOORS, tiled } from 'madness-engine/textures/painters';
-import alps from 'madness-engine/moods/alps';
-import egypt from 'madness-engine/moods/egypt';
-import tokyo from 'madness-engine/moods/tokyo';
-import horror from 'madness-engine/moods/horror';
+import alps from 'madness-classics/moods/alps';
+import egypt from 'madness-classics/moods/egypt';
+import tokyo from 'madness-classics/moods/tokyo';
+import horror from 'madness-classics/moods/horror';
 import { WEATHER } from 'madness-engine/effects';
 
 /** How far from the middle the fighters may go. */
