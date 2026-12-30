@@ -14,6 +14,7 @@
     "test": "node --test \"test/**/*.test.js\""
   },
   "dependencies": {
+    "madness-classics": "github:h1ddenpr0cess20/madness-classics#main",
     "madness-engine": "github:h1ddenpr0cess20/madness-engine#main"
   },
   "devDependencies": {
